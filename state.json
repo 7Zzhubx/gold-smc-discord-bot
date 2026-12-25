@@ -7,12 +7,12 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": 1,
-    "h1Bucket": 499493,
+    "h1Bucket": 499499,
     "biasH4": -1,
-    "h4Bucket": 124873
+    "h4Bucket": 124874
   },
   "newsCache": {
-    "bucket": 83248,
+    "bucket": 83249,
     "events": [
       {
         "title": "Core PCE Price Index m/m",
@@ -24,5 +24,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "25 ธ.ค. 12:41"
+  "lastUpdatedTH": "25 ธ.ค. 18:48"
 }

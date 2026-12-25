@@ -1,15 +1,21 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.34 — 24/7 Cloud Discord Signal Bot (5-Min Schedule + HTF Cache)
+// SMC + Fibo v2.35 — 24/7 Cloud Discord Signal Bot (Full SMC: MSS + FVG + OB)
 // Zero npm dependencies! Runs every 5 minutes on GitHub Actions (Public = Unlimited Free).
+//
+// Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
+//  - Detects real Swing Structure & MSS (Market Structure Shift)
+//  - Detects unmitigated Order Blocks (OB) & Fair Value Gaps (FVG)
+//  - Detects Custom Fibonacci Enter Zone (61.8% - 70.0%) + 3-Pattern PA
+//  - Reports exact SMC Confluence breakdown (MSS / OB / FVG / Fibo) in Discord!
 //
 // Quota Math (Twelve Data Free Tier = 800 calls/day):
 //  - M15 fetch every 5 min:   288 calls/day
 //  - H1  fetch every 1 hour:   24 calls/day (cached in state.json)
 //  - H4  fetch every 4 hours:   6 calls/day (cached in state.json)
-//  - TOTAL:                  ~318 calls/day (only ~40% of free 800/day quota!)
+//  - TOTAL:                  ~318 calls/day (~40% of free 800/day quota!)
 //
-// Exact v2.34 Risk Plan:
+// Exact Risk Plan:
 //  - SL = 500 จุด ($5.00) | TP = 1,000 จุด ($10.00) [R:R 1:2]
 //  - When profit >= +500 จุด ($5.00): alert to move SL to BE +100 จุด ($1.00)
 //  - Smart Exit Alert: warns to close at +500 จุด if M15 candle/momentum turns bad
@@ -138,7 +144,7 @@ async function fetchBinance(symbol, interval, limit) {
 }
 
 // =========================================================================
-// Technical & SMC Engine (Exact v2.34 Match)
+// Technical & Full SMC Engine (MSS + Order Block + Fair Value Gap + Fibo)
 // =========================================================================
 function calcEMA(candles, period) {
   const out = new Array(candles.length).fill(null);
@@ -208,6 +214,124 @@ function getEMATrendBias(candles, fastPeriod = 20, slowPeriod = 50) {
   if (f > s && c > s) return 1;
   if (f < s && c < s) return -1;
   return 0;
+}
+
+// Detect Real Unmitigated Order Blocks (OB) & Fair Value Gaps (FVG) up to bar `endIdx`
+function detectActiveSMCZonesAt(candles, atrArr, endIdx, lookback = 75) {
+  const obs = [];
+  const fvgs = [];
+  const startIdx = Math.max(3, endIdx - lookback);
+
+  // 1. Fair Value Gaps (FVG): 3-candle imbalance >= 0.35x ATR, unmitigated before endIdx
+  for (let i = startIdx; i <= endIdx - 1; i++) {
+    const atr = atrArr[i] || atrArr[endIdx] || 0;
+    if (atr <= 0) continue;
+
+    // Bullish FVG: low[i] > high[i-2]
+    const bullGap = candles[i].low - candles[i - 2].high;
+    if (bullGap >= 0.35 * atr && candles[i - 1].close > candles[i - 1].open) {
+      const top = candles[i].low;
+      const bottom = candles[i - 2].high;
+      let alive = true;
+      for (let k = i + 1; k < endIdx; k++) {
+        if (candles[k].close < bottom) {
+          alive = false;
+          break;
+        }
+      }
+      if (alive) fvgs.push({ isBullish: true, index: i, top, bottom });
+    }
+
+    // Bearish FVG: high[i] < low[i-2]
+    const bearGap = candles[i - 2].low - candles[i].high;
+    if (bearGap >= 0.35 * atr && candles[i - 1].close < candles[i - 1].open) {
+      const top = candles[i - 2].low;
+      const bottom = candles[i].high;
+      let alive = true;
+      for (let k = i + 1; k < endIdx; k++) {
+        if (candles[k].close > top) {
+          alive = false;
+          break;
+        }
+      }
+      if (alive) fvgs.push({ isBullish: false, index: i, top, bottom });
+    }
+  }
+
+  // 2. Order Blocks (OB): last opposite candle before strong >= 1.1x ATR displacement, unmitigated before endIdx
+  for (let i = startIdx; i <= endIdx - 1; i++) {
+    const atr = atrArr[i] || atrArr[endIdx] || 0;
+    if (atr <= 0) continue;
+    const ob = candles[i - 1];
+    const imp = candles[i];
+
+    // Bullish OB
+    if (ob.close < ob.open && imp.close - imp.open >= 1.1 * atr && imp.close > ob.high) {
+      const top = ob.high;
+      const bottom = ob.low;
+      let alive = true;
+      for (let k = i + 1; k < endIdx; k++) {
+        if (candles[k].close < bottom) {
+          alive = false;
+          break;
+        }
+      }
+      if (alive) obs.push({ isBullish: true, index: i - 1, top, bottom });
+    }
+
+    // Bearish OB
+    if (ob.close > ob.open && imp.open - imp.close >= 1.1 * atr && imp.close < ob.low) {
+      const top = ob.high;
+      const bottom = ob.low;
+      let alive = true;
+      for (let k = i + 1; k < endIdx; k++) {
+        if (candles[k].close > top) {
+          alive = false;
+          break;
+        }
+      }
+      if (alive) obs.push({ isBullish: false, index: i - 1, top, bottom });
+    }
+  }
+
+  return { obs, fvgs };
+}
+
+// Detect Real Recent MSS (Market Structure Shift) / BOS Break within last 14 bars before `endIdx`
+function detectRecentMSS(candles, endIdx, wantBull, swingLen = 3, maxBreakAge = 14) {
+  const minScan = Math.max(swingLen, endIdx - 45);
+  let lastSwingHigh = null;
+  let lastSwingLow = null;
+
+  // Scan confirmed swings before the recent displacement window
+  for (let s = endIdx - 2; s >= minScan; s--) {
+    if (s + swingLen > endIdx) continue;
+    let isSH = true;
+    let isSL = true;
+    for (let k = 1; k <= swingLen; k++) {
+      if (candles[s].high <= candles[s - k].high || candles[s].high < candles[s + k].high) isSH = false;
+      if (candles[s].low >= candles[s - k].low || candles[s].low > candles[s + k].low) isSL = false;
+    }
+    if (isSH && !lastSwingHigh) lastSwingHigh = { index: s, price: candles[s].high };
+    if (isSL && !lastSwingLow) lastSwingLow = { index: s, price: candles[s].low };
+    if (lastSwingHigh && lastSwingLow) break;
+  }
+
+  const breakWindowStart = Math.max(0, endIdx - maxBreakAge);
+  if (wantBull && lastSwingHigh) {
+    for (let b = Math.max(lastSwingHigh.index + 1, breakWindowStart); b <= endIdx; b++) {
+      if (candles[b].close > lastSwingHigh.price) {
+        return { brokenPrice: lastSwingHigh.price, breakIndex: b };
+      }
+    }
+  } else if (!wantBull && lastSwingLow) {
+    for (let b = Math.max(lastSwingLow.index + 1, breakWindowStart); b <= endIdx; b++) {
+      if (candles[b].close < lastSwingLow.price) {
+        return { brokenPrice: lastSwingLow.price, breakIndex: b };
+      }
+    }
+  }
+  return null;
 }
 
 function detectStructuralFibo(candles, atrArr, swingStr = 3, lookback = 80, endIndex = null) {
@@ -320,6 +444,9 @@ function isAdverseMomentum(candles, i, isBuy, rsiArr, ema20Arr) {
   }
 }
 
+// =========================================================================
+// Full SMC Signal Scanner: MSS + Order Block (OB) + FVG + Fibo 61.8-70% + PA3
+// =========================================================================
 function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4, biasH1 }) {
   const signals = [];
   const n = candles.length;
@@ -346,109 +473,149 @@ function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4
 
     const htfAligned = wantBull ? biasH4 === 1 && biasH1 === 1 : biasH4 === -1 && biasH1 === -1;
 
+    // Gather ALL 4 SMC Pillars at bar i:
+    // 1. Order Blocks (OB) & Fair Value Gaps (FVG)
+    const { obs, fvgs } = detectActiveSMCZonesAt(candles, atrArr, i, 75);
+    // 2. Market Structure Shift (MSS)
+    const mss = detectRecentMSS(candles, i, wantBull, 3, 14);
+    // 3. Structural Fibonacci (Enter 61.8-70.0%)
     const fibo = detectStructuralFibo(candles, atrArr, 3, 80, i);
-    if (!fibo) continue;
+    // 4. 3-Pattern PA Reversal
+    const pa = checkPA3(candles, i, wantBull);
 
     const touchLow = Math.min(candles[i].low, candles[i - 1].low);
     const touchHigh = Math.max(candles[i].high, candles[i - 1].high);
     const close = candles[i].close;
-    const getLv = (arr, r) => arr.find((x) => Math.abs(x.ratio - r) < 0.001).price;
+    const isBullCandle = candles[i].close > candles[i].open;
+    const isBearCandle = candles[i].close < candles[i].open;
 
-    let setupTag = null;
-    if (wantBull) {
-      const p618 = getLv(fibo.bullLevels, 0.618);
-      const p700 = getLv(fibo.bullLevels, 0.7);
-      const p786 = getLv(fibo.bullLevels, 0.786);
-      const p382 = getLv(fibo.bullLevels, 0.382);
-
-      const pa = checkPA3(candles, i, true);
-      if (pa && touchLow <= p618 && touchHigh >= p700 && close >= p786 && close <= p382) {
-        setupTag = `FIBO+Enter618+${pa}`;
+    // Check OB tap (most recent matching unmitigated OB touched by bar i or i-1 and respected on close)
+    let hitOB = null;
+    for (let j = obs.length - 1; j >= 0; j--) {
+      const z = obs[j];
+      if (z.isBullish !== wantBull) continue;
+      if (wantBull) {
+        if (touchLow <= z.top && touchHigh >= z.bottom && close >= z.bottom) {
+          hitOB = z;
+          break;
+        }
+      } else {
+        if (touchHigh >= z.bottom && touchLow <= z.top && close <= z.top) {
+          hitOB = z;
+          break;
+        }
       }
-      if (!setupTag && candles[i].close > candles[i].open) {
-        let tapped = false;
-        for (let t = i - 1; t >= Math.max(2, i - 12); t--) {
+    }
+
+    // Check FVG tap (most recent matching unmitigated FVG touched by bar i or i-1 and respected on close)
+    let hitFVG = null;
+    for (let j = fvgs.length - 1; j >= 0; j--) {
+      const z = fvgs[j];
+      if (z.isBullish !== wantBull) continue;
+      if (wantBull) {
+        if (touchLow <= z.top && touchHigh >= z.bottom && close >= z.bottom) {
+          hitFVG = z;
+          break;
+        }
+      } else {
+        if (touchHigh >= z.bottom && touchLow <= z.top && close <= z.top) {
+          hitFVG = z;
+          break;
+        }
+      }
+    }
+
+    // Check Fibo Enter 61.8-70.0% tap (current or within last 12 bars)
+    let inFiboNow = false;
+    let tappedFiboRecent = false;
+    if (fibo) {
+      const getLv = (arr, r) => arr.find((x) => Math.abs(x.ratio - r) < 0.001).price;
+      const lv = wantBull ? fibo.bullLevels : fibo.bearLevels;
+      const p618 = getLv(lv, 0.618);
+      const p700 = getLv(lv, 0.7);
+      const p786 = getLv(lv, 0.786);
+      const p382 = getLv(lv, 0.382);
+
+      if (wantBull) {
+        inFiboNow = touchLow <= p618 && touchHigh >= p700 && close >= p786 && close <= p382;
+        for (let t = i; t >= Math.max(2, i - 12); t--) {
           if (candles[t].low <= p618 && candles[t].high >= p700 && candles[t].close >= p786) {
-            tapped = true;
+            tappedFiboRecent = true;
             break;
           }
         }
-        if (tapped) {
-          for (let k = i - 1; k >= Math.max(3, i - 7); k--) {
-            if (candles[k].low > candles[k - 2].high && candles[k - 1].close > candles[k - 1].open) {
-              const fTop = candles[k].low;
-              const fBot = candles[k - 2].high;
-              if (candles[i].low <= fTop && candles[i].close >= fBot) {
-                setupTag = "MSS+FVG+Enter618";
-                break;
-              }
-            }
-          }
-        }
-      }
-      if (setupTag) {
-        signals.push({
-          index: i,
-          time: candles[i].time,
-          dir: "BUY",
-          entry: close,
-          sl: close - 500 * ptUnit,
-          tp1: close + 500 * ptUnit,
-          beSL: close + 100 * ptUnit,
-          tp: close + 1000 * ptUnit,
-          rr: 2.0,
-          tag: setupTag,
-          htfAligned,
-        });
-        lastSigIdx = i;
-      }
-    } else {
-      const p618 = getLv(fibo.bearLevels, 0.618);
-      const p700 = getLv(fibo.bearLevels, 0.7);
-      const p786 = getLv(fibo.bearLevels, 0.786);
-      const p382 = getLv(fibo.bearLevels, 0.382);
-
-      const pa = checkPA3(candles, i, false);
-      if (pa && touchHigh >= p618 && touchLow <= p700 && close <= p786 && close >= p382) {
-        setupTag = `FIBO+Enter618+${pa}`;
-      }
-      if (!setupTag && candles[i].close < candles[i].open) {
-        let tapped = false;
-        for (let t = i - 1; t >= Math.max(2, i - 12); t--) {
+      } else {
+        inFiboNow = touchHigh >= p618 && touchLow <= p700 && close <= p786 && close >= p382;
+        for (let t = i; t >= Math.max(2, i - 12); t--) {
           if (candles[t].high >= p618 && candles[t].low <= p700 && candles[t].close <= p786) {
-            tapped = true;
+            tappedFiboRecent = true;
             break;
           }
         }
-        if (tapped) {
-          for (let k = i - 1; k >= Math.max(3, i - 7); k--) {
-            if (candles[k].high < candles[k - 2].low && candles[k - 1].close < candles[k - 1].open) {
-              const fTop = candles[k - 2].low;
-              const fBot = candles[k].high;
-              if (candles[i].high >= fBot && candles[i].close <= fTop) {
-                setupTag = "MSS+FVG+Enter618";
-                break;
-              }
-            }
-          }
-        }
       }
-      if (setupTag) {
-        signals.push({
-          index: i,
-          time: candles[i].time,
-          dir: "SELL",
-          entry: close,
-          sl: close + 500 * ptUnit,
-          tp1: close - 500 * ptUnit,
-          beSL: close - 100 * ptUnit,
-          tp: close - 1000 * ptUnit,
-          rr: 2.0,
-          tag: setupTag,
-          htfAligned,
-        });
-        lastSigIdx = i;
-      }
+    }
+
+    // =========================================================================
+    // Evaluate Full SMC Setups (Priority: Full SMC Confluence -> OB+PA -> Fibo+PA)
+    // =========================================================================
+    let setupTag = null;
+    const candleRightDir = wantBull ? isBullCandle : isBearCandle;
+
+    // 1. Full SMC: MSS + (OB + FVG) or MSS + OB or MSS + FVG (classic ICT/SMC pullback into OB/FVG!)
+    if (candleRightDir && mss && (hitOB || hitFVG)) {
+      const parts = ["SMC", "MSS"];
+      if (hitOB) parts.push("OB");
+      if (hitFVG) parts.push("FVG");
+      if (inFiboNow || tappedFiboRecent) parts.push("Fibo618");
+      if (pa) parts.push(pa);
+      setupTag = parts.join("+");
+    }
+    // 2. SMC Order Block + PA Reversal (with or without FVG / Fibo 61.8-70%)
+    else if (hitOB && pa) {
+      const parts = ["SMC", "OB"];
+      if (hitFVG) parts.push("FVG");
+      if (inFiboNow || tappedFiboRecent) parts.push("Fibo618");
+      parts.push(pa);
+      setupTag = parts.join("+");
+    }
+    // 3. FVG Pullback after Fibo Enter 61.8-70% (MSS+FVG+Enter618 style)
+    else if (candleRightDir && hitFVG && tappedFiboRecent) {
+      const parts = ["SMC", "FVG", "Fibo618"];
+      if (pa) parts.push(pa);
+      setupTag = parts.join("+");
+    }
+    // 4. Fibo Enter 61.8-70% + PA 3 Patterns
+    else if (inFiboNow && pa) {
+      setupTag = `FIBO618+${pa}`;
+    }
+
+    if (setupTag) {
+      const smcScore = (mss ? 1 : 0) + (hitOB ? 1 : 0) + (hitFVG ? 1 : 0) + (inFiboNow || tappedFiboRecent ? 1 : 0);
+      signals.push({
+        index: i,
+        time: candles[i].time,
+        dir: wantBull ? "BUY" : "SELL",
+        entry: close,
+        sl: wantBull ? close - 500 * ptUnit : close + 500 * ptUnit,
+        tp1: wantBull ? close + 500 * ptUnit : close - 500 * ptUnit,
+        beSL: wantBull ? close + 100 * ptUnit : close - 100 * ptUnit,
+        tp: wantBull ? close + 1000 * ptUnit : close - 1000 * ptUnit,
+        rr: 2.0,
+        tag: setupTag,
+        htfAligned,
+        smc: {
+          hasMSS: Boolean(mss),
+          mssPrice: mss ? mss.brokenPrice : null,
+          hasOB: Boolean(hitOB),
+          obRange: hitOB ? [hitOB.bottom, hitOB.top] : null,
+          hasFVG: Boolean(hitFVG),
+          fvgRange: hitFVG ? [hitFVG.bottom, hitFVG.top] : null,
+          hasFibo: Boolean(inFiboNow || tappedFiboRecent),
+          pa: pa || null,
+          score: smcScore,
+        },
+      });
+      lastSigIdx = i;
     }
   }
   return signals;
@@ -489,7 +656,7 @@ async function resolveHTFBias(state, symbol, useTD, tdKey) {
 }
 
 // =========================================================================
-// Discord Webhook Sender
+// Discord Webhook Sender & Rich SMC Embed Formatter
 // =========================================================================
 async function sendDiscord(webhookUrl, payload) {
   if (!webhookUrl) throw new Error("Missing DISCORD_WEBHOOK secret");
@@ -504,21 +671,35 @@ async function sendDiscord(webhookUrl, payload) {
   }
 }
 
+function formatSMCConfluence(smc, symbol) {
+  if (!smc) return "Fibo 61.8–70%";
+  const lines = [];
+  if (smc.hasMSS) lines.push(`✅ **MSS เสียโครงสร้าง** (ทะลุ ${fmt(smc.mssPrice, symbol)})`);
+  if (smc.hasOB && smc.obRange)
+    lines.push(`✅ **Order Block (OB)** (${fmt(smc.obRange[0], symbol)} – ${fmt(smc.obRange[1], symbol)})`);
+  if (smc.hasFVG && smc.fvgRange)
+    lines.push(`✅ **Fair Value Gap (FVG)** (${fmt(smc.fvgRange[0], symbol)} – ${fmt(smc.fvgRange[1], symbol)})`);
+  if (smc.hasFibo) lines.push("✅ **Fibo โซน Enter 61.8%–70.0%**");
+  if (smc.pa) lines.push(`✅ **แท่งกลับตัว** \`${smc.pa}\``);
+  return lines.join("\n");
+}
+
 async function sendTestAlert(webhookUrl, symbol, useTD) {
   await sendDiscord(webhookUrl, {
     username: "SMC 24/7 Cloud Bot",
     embeds: [
       {
-        title: `✅ เชื่อมต่อบอท 24 ชม. (ทุก 5 นาที) สำเร็จ! · ${symbol}`,
+        title: `✅ อัปเกรดระบบ Full SMC (MSS + OB + FVG) สำเร็จ! · ${symbol}`,
         description: [
-          "บอทคลาวด์ **SMC v2.34** พร้อมสแกนทุก **5 นาที** ตลอดทั้งวัน (แม้ปิดคอม) แล้วครับ!",
+          "บอทคลาวด์ **SMC v2.35** อัปเกรดครบชุดเทคนิค SMC แล้วครับ!",
           "",
+          "• **องค์ประกอบที่สแกน (M15)**: **MSS เสียโครงสร้าง** + **Order Block (OB)** + **Fair Value Gap (FVG)** + **Fibo 61.8%–70%** + **PA 3 ท่า**",
           `• **แหล่งราคา**: ${useTD ? "Twelve Data (XAU/USD แท้ · แคช H1/H4 ~318/800 ครั้ง/วัน)" : "Binance (PAXGUSDT 24/7)"}`,
           "• **แผนความเสี่ยง**: SL `-500 จุด ($5)` | TP `+1,000 จุด ($10)`",
-          "• **แผนกันทุนไวทุก 5 นาที**: เมื่อบวกถึง `+500 จุด` จะเด้งเตือนเลื่อน SL กันทุน `+100 จุด` (และเตือนให้ปิดทันทีถ้าทรงกราฟเริ่มไม่ดี)",
+          "• **แผนกันทุนไวทุก 5 นาที**: บวก `+500 จุด` → เตือนเลื่อน SL กันทุน `+100 จุด` (หรือปิดเลยถ้าทรงไม่ดี)",
         ].join("\n"),
         color: 0xf5c542,
-        footer: { text: `SMC v2.34 Cloud Bot (5m) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+        footer: { text: `SMC v2.35 Full SMC Bot (5m) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
       },
     ],
   });
@@ -537,7 +718,6 @@ async function checkActiveTrade(state, m15, rsiArr, ema20Arr, symbol, webhookUrl
   const liveBar = m15[m15.length - 1];
   const isBuy = tr.dir === "BUY";
 
-  // Inspect candles AFTER entry candle (including live forming M15 candle for 5-min fast detection!)
   const barsSince = m15.filter((b) => b.time > tr.time);
   if (!barsSince.length) return false;
 
@@ -556,7 +736,7 @@ async function checkActiveTrade(state, m15, rsiArr, ema20Arr, symbol, webhookUrl
           title: `🎯 HIT TP (+1,000 จุด!) · ${symbol} (${tr.dir})`,
           description: `ออเดอร์ **${tr.dir}** จากราคา **${fmt(tr.entry, symbol)}** ชนเป้า **TP ${fmt(tr.tp, symbol)} (+1,000 จุด)** เรียบร้อยครับ!`,
           color: 0x22c55e,
-          footer: { text: `SMC v2.34 Cloud Bot • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+          footer: { text: `SMC v2.35 Cloud Bot • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
         },
       ],
     });
@@ -586,7 +766,7 @@ async function checkActiveTrade(state, m15, rsiArr, ema20Arr, symbol, webhookUrl
                 "**",
           ].join("\n"),
           color: badNow ? 0xf59e0b : 0x38bdf8,
-          footer: { text: `SMC v2.34 Cloud Bot • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+          footer: { text: `SMC v2.35 Cloud Bot • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
         },
       ],
     });
@@ -610,7 +790,7 @@ async function checkActiveTrade(state, m15, rsiArr, ema20Arr, symbol, webhookUrl
                 "**",
             ].join("\n"),
             color: 0xf59e0b,
-            footer: { text: `SMC v2.34 Cloud Bot • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+            footer: { text: `SMC v2.35 Cloud Bot • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
           },
         ],
       });
@@ -633,7 +813,7 @@ async function checkActiveTrade(state, m15, rsiArr, ema20Arr, symbol, webhookUrl
             ? `ออเดอร์ **${tr.dir}** จาก **${fmt(tr.entry, symbol)}** ชนจุดกันทุน **${fmt(currentSL, symbol)} (+100 จุด)** ปิดบวกเล็กน้อยไม่ขาดทุนครับ`
             : `ออเดอร์ **${tr.dir}** จาก **${fmt(tr.entry, symbol)}** ชน SL **${fmt(currentSL, symbol)} (-500 จุด)** รอรอบโครงสร้างใหม่ครับ`,
           color: isBEWin ? 0x14b8a6 : 0xef4444,
-          footer: { text: `SMC v2.34 Cloud Bot • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+          footer: { text: `SMC v2.35 Cloud Bot • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
         },
       ],
     });
@@ -658,7 +838,7 @@ async function main() {
   const tdKey = (process.env.TWELVEDATA_KEY || "").trim();
   const useTD = Boolean(tdKey);
   const symbol = (process.env.SYMBOL || (useTD ? "XAU/USD" : "PAXGUSDT")).trim();
-  const mssOnly = String(process.env.MSS_ONLY || "false").toLowerCase() === "true";
+  const strictOB = String(process.env.STRICT_OB || "false").toLowerCase() === "true";
 
   if (!webhookUrl) {
     console.error("ERROR: DISCORD_WEBHOOK is not set in GitHub Secrets / Environment.");
@@ -666,7 +846,7 @@ async function main() {
   }
 
   if (MODE === "test") {
-    console.log(`Sending test Discord alert for ${symbol}...`);
+    console.log(`Sending v2.35 Full SMC test Discord alert for ${symbol}...`);
     await sendTestAlert(webhookUrl, symbol, useTD);
     console.log("Test alert sent successfully!");
     return;
@@ -678,12 +858,11 @@ async function main() {
     return;
   }
 
-  console.log(`Scanning ${symbol} (5-min cycle · HTF cached) via ${useTD ? "Twelve Data" : "Binance 24/7"}...`);
+  console.log(`Scanning ${symbol} (v2.35 Full SMC: MSS+OB+FVG+Fibo · 5m) via ${useTD ? "Twelve Data" : "Binance 24/7"}...`);
 
   const state = loadState();
   let changed = false;
 
-  // 1. Fetch M15 (1 call per 5-min run = 288/day) + cached H1/H4 (+24/+6 = ~318/day total!)
   const m15 = useTD
     ? await fetchTwelveData(symbol, "15min", 120, tdKey)
     : await fetchBinance(symbol, "15m", 140);
@@ -701,11 +880,11 @@ async function main() {
   const rsi = calcRSI(m15, 14);
   const atr = calcATR(m15, 14);
 
-  // 2. Check active tracked trade first (BE +500->+100 / Smart Exit / TP / SL)
+  // 1. Check active tracked trade first (BE +500->+100 / Smart Exit / TP / SL)
   const tradeUpdated = await checkActiveTrade(state, m15, rsi, ema20, symbol, webhookUrl);
   if (tradeUpdated) changed = true;
 
-  // 3. Scan for new M15 signals
+  // 2. Scan for new Full SMC signals on M15
   const signals = scanSignals(m15, ema20, ema50, rsi, atr, { symbol, biasH4, biasH1 });
   const latestSig = signals.length ? signals[signals.length - 1] : null;
   const lastClosedIdx = m15.length - 2;
@@ -713,27 +892,36 @@ async function main() {
   console.log(
     `Latest M15 close: ${fmt(m15[lastClosedIdx].close, symbol)} | H4: ${biasLabel(biasH4)} | H1: ${biasLabel(
       biasH1
-    )} | Signals found: ${signals.length}`
+    )} | SMC Signals found: ${signals.length}${latestSig ? ` (latest: ${latestSig.tag})` : ""}`
   );
 
   if (latestSig) {
     const sigKey = `${symbol}|${latestSig.dir}|${latestSig.time}`;
     const isFresh = latestSig.index >= lastClosedIdx - 1;
-    const passMSS = !mssOnly || latestSig.tag.includes("MSS");
+    const passOB = !strictOB || (latestSig.smc && latestSig.smc.hasOB);
     const alreadySent = state.sentKeys.includes(sigKey);
 
-    if ((isFresh || FORCE_SEND) && passMSS && (!alreadySent || FORCE_SEND)) {
+    if ((isFresh || FORCE_SEND) && passOB && (!alreadySent || FORCE_SEND)) {
       const isBuy = latestSig.dir === "BUY";
+      const score = latestSig.smc ? latestSig.smc.score : 1;
+      const gradeBadge =
+        latestSig.htfAligned && score >= 3
+          ? "🔥 S+ เต็มระบบ SMC+เทรนด์ใหญ่"
+          : latestSig.htfAligned
+          ? "⭐ A+ ตามเทรนด์ใหญ่"
+          : score >= 3
+          ? "🔥 SMC คม (M15)"
+          : "⚡ เทรดสั้น M15";
+
       await sendDiscord(webhookUrl, {
         username: "SMC 24/7 Cloud Bot",
         embeds: [
           {
-            title: `${isBuy ? "🟢 ▲ BUY SIGNAL" : "🔴 ▼ SELL SIGNAL"} · ${symbol} (M15) ${
-              latestSig.htfAligned ? "⭐ A+ ตามเทรนด์ใหญ่" : "⚡ เทรดสั้น M15"
-            }`,
+            title: `${isBuy ? "🟢 ▲ BUY SIGNAL" : "🔴 ▼ SELL SIGNAL"} · ${symbol} (M15) ${gradeBadge}`,
             color: isBuy ? 0x26a69a : 0xef5350,
             fields: [
               { name: "Setup", value: `\`${latestSig.tag}\``, inline: false },
+              { name: "🧩 องค์ประกอบ SMC ที่ตรงเงื่อนไข", value: formatSMCConfluence(latestSig.smc, symbol), inline: false },
               { name: "Entry", value: `**${fmt(latestSig.entry, symbol)}**`, inline: true },
               { name: "SL (-500 จุด)", value: `**${fmt(latestSig.sl, symbol)}**`, inline: true },
               { name: "TP (+1,000 จุด)", value: `**${fmt(latestSig.tp, symbol)}**`, inline: true },
@@ -748,7 +936,7 @@ async function main() {
               { name: "R:R", value: "1 : 2.0", inline: true },
               { name: "Trend H4 / H1", value: `H4: ${biasLabel(biasH4)} | H1: ${biasLabel(biasH1)}`, inline: true },
             ],
-            footer: { text: `SMC v2.34 24/7 Cloud Bot (5m) • เวลาไทย ${formatTHTime(latestSig.time)}` },
+            footer: { text: `SMC v2.35 Full SMC Bot (5m) • เวลาไทย ${formatTHTime(latestSig.time)}` },
           },
         ],
       });
@@ -766,10 +954,10 @@ async function main() {
         warnedBad: false,
       };
       changed = true;
-      console.log(`SENT DISCORD ALERT: ${sigKey}`);
+      console.log(`SENT DISCORD ALERT: ${sigKey} (${latestSig.tag})`);
     } else {
       console.log(
-        `No new alert sent (latest=${sigKey}, isFresh=${isFresh}, alreadySent=${alreadySent}, passMSS=${passMSS}).`
+        `No new alert sent (latest=${sigKey}, tag=${latestSig.tag}, isFresh=${isFresh}, alreadySent=${alreadySent}, passOB=${passOB}).`
       );
     }
   }

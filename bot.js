@@ -297,39 +297,55 @@ function detectActiveSMCZonesAt(candles, atrArr, endIdx, lookback = 75) {
   return { obs, fvgs };
 }
 
-// Detect Real Recent MSS (Market Structure Shift) / BOS Break within last 14 bars before `endIdx`
-function detectRecentMSS(candles, endIdx, wantBull, swingLen = 3, maxBreakAge = 14) {
-  const minScan = Math.max(swingLen, endIdx - 45);
-  let lastSwingHigh = null;
-  let lastSwingLow = null;
+// Detect Real Market Structure Events: CHoCH (Change of Character / Reversal MSS) & BOS (Break of Structure)
+function detectMarketStructure(candles, swingLen = 3, lookback = 110) {
+  const events = [];
+  const n = candles.length;
+  if (n < swingLen * 2 + 10) return events;
 
-  // Scan confirmed swings before the recent displacement window
-  for (let s = endIdx - 2; s >= minScan; s--) {
-    if (s + swingLen > endIdx) continue;
-    let isSH = true;
-    let isSL = true;
-    for (let k = 1; k <= swingLen; k++) {
-      if (candles[s].high <= candles[s - k].high || candles[s].high < candles[s + k].high) isSH = false;
-      if (candles[s].low >= candles[s - k].low || candles[s].low > candles[s + k].low) isSL = false;
+  const start = Math.max(swingLen, n - 2 - lookback);
+  let lastSH = null;
+  let lastSL = null;
+  let trend = 0;
+
+  for (let i = start; i <= n - 2; i++) {
+    const pIdx = i - swingLen;
+    if (pIdx >= swingLen) {
+      let isPH = true;
+      let isPL = true;
+      for (let k = 1; k <= swingLen; k++) {
+        if (candles[pIdx].high <= candles[pIdx - k].high || candles[pIdx].high < candles[pIdx + k].high) isPH = false;
+        if (candles[pIdx].low >= candles[pIdx - k].low || candles[pIdx].low > candles[pIdx + k].low) isPL = false;
+        if (!isPH && !isPL) break;
+      }
+      if (isPH) lastSH = { index: pIdx, price: candles[pIdx].high, broken: false };
+      if (isPL) lastSL = { index: pIdx, price: candles[pIdx].low, broken: false };
     }
-    if (isSH && !lastSwingHigh) lastSwingHigh = { index: s, price: candles[s].high };
-    if (isSL && !lastSwingLow) lastSwingLow = { index: s, price: candles[s].low };
-    if (lastSwingHigh && lastSwingLow) break;
+
+    if (lastSH && !lastSH.broken && candles[i].close > lastSH.price) {
+      const type = trend === -1 ? "CHoCH" : "BOS";
+      events.push({ type, isBullish: true, breakIndex: i, brokenPrice: lastSH.price });
+      lastSH.broken = true;
+      trend = 1;
+    }
+
+    if (lastSL && !lastSL.broken && candles[i].close < lastSL.price) {
+      const type = trend === 1 ? "CHoCH" : "BOS";
+      events.push({ type, isBullish: false, breakIndex: i, brokenPrice: lastSL.price });
+      lastSL.broken = true;
+      trend = -1;
+    }
   }
+  return events;
+}
 
-  const breakWindowStart = Math.max(0, endIdx - maxBreakAge);
-  if (wantBull && lastSwingHigh) {
-    for (let b = Math.max(lastSwingHigh.index + 1, breakWindowStart); b <= endIdx; b++) {
-      if (candles[b].close > lastSwingHigh.price) {
-        return { brokenPrice: lastSwingHigh.price, breakIndex: b };
-      }
-    }
-  } else if (!wantBull && lastSwingLow) {
-    for (let b = Math.max(lastSwingLow.index + 1, breakWindowStart); b <= endIdx; b++) {
-      if (candles[b].close < lastSwingLow.price) {
-        return { brokenPrice: lastSwingLow.price, breakIndex: b };
-      }
-    }
+// Find latest CHoCH / BOS matching direction within last 16 bars before `endIdx`
+function findRecentStructEvent(structEvents, endIdx, wantBull, maxBreakAge = 16) {
+  for (let j = structEvents.length - 1; j >= 0; j--) {
+    const ev = structEvents[j];
+    if (ev.breakIndex > endIdx) continue;
+    if (endIdx - ev.breakIndex > maxBreakAge) break;
+    if (ev.isBullish === wantBull) return ev;
   }
   return null;
 }
@@ -453,6 +469,7 @@ function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4
   if (n < 60) return signals;
 
   const ptUnit = getFixedPointUnit(symbol);
+  const structEvents = detectMarketStructure(candles, 3, 110);
   const start = Math.max(55, n - 2 - 40);
   let lastSigIdx = -10;
 
@@ -464,20 +481,29 @@ function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4
     const atr = atrArr[i];
     if (f == null || s == null || rsi == null || !atr) continue;
 
-    const wantBull = f > s && candles[i].close > s;
-    const wantBear = f < s && candles[i].close < s;
+    // Allow either EMA20/50 trend OR fresh CHoCH reversal (early SMC shift before EMA lags!)
+    const recentBullCHoCH = findRecentStructEvent(structEvents, i, true, 12);
+    const recentBearCHoCH = findRecentStructEvent(structEvents, i, false, 12);
+
+    const emaBull = f > s && candles[i].close > s;
+    const emaBear = f < s && candles[i].close < s;
+    const chochBull = recentBullCHoCH && recentBullCHoCH.type === "CHoCH" && candles[i].close > f;
+    const chochBear = recentBearCHoCH && recentBearCHoCH.type === "CHoCH" && candles[i].close < f;
+
+    const wantBull = emaBull || (!emaBear && chochBull);
+    const wantBear = emaBear || (!emaBull && chochBear);
     if (!wantBull && !wantBear) continue;
 
-    if (wantBull && (rsi < 40 || rsi > 68)) continue;
-    if (wantBear && (rsi < 32 || rsi > 60)) continue;
+    if (wantBull && (rsi < 38 || rsi > 68)) continue;
+    if (wantBear && (rsi < 32 || rsi > 62)) continue;
 
     const htfAligned = wantBull ? biasH4 === 1 && biasH1 === 1 : biasH4 === -1 && biasH1 === -1;
 
     // Gather ALL 4 SMC Pillars at bar i:
     // 1. Order Blocks (OB) & Fair Value Gaps (FVG)
     const { obs, fvgs } = detectActiveSMCZonesAt(candles, atrArr, i, 75);
-    // 2. Market Structure Shift (MSS)
-    const mss = detectRecentMSS(candles, i, wantBull, 3, 14);
+    // 2. Market Structure: CHoCH (Change of Character / MSS) or BOS (Break of Structure)
+    const structEv = findRecentStructEvent(structEvents, i, wantBull, 16);
     // 3. Structural Fibonacci (Enter 61.8-70.0%)
     const fibo = detectStructuralFibo(candles, atrArr, 3, 80, i);
     // 4. 3-Pattern PA Reversal
@@ -561,9 +587,9 @@ function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4
     let setupTag = null;
     const candleRightDir = wantBull ? isBullCandle : isBearCandle;
 
-    // 1. Full SMC: MSS + (OB + FVG) or MSS + OB or MSS + FVG (classic ICT/SMC pullback into OB/FVG!)
-    if (candleRightDir && mss && (hitOB || hitFVG)) {
-      const parts = ["SMC", "MSS"];
+    // 1. Full SMC: CHoCH/BOS (MSS) + (OB + FVG) or CHoCH/BOS + OB or CHoCH/BOS + FVG
+    if (candleRightDir && structEv && (hitOB || hitFVG)) {
+      const parts = ["SMC", structEv.type];
       if (hitOB) parts.push("OB");
       if (hitFVG) parts.push("FVG");
       if (inFiboNow || tappedFiboRecent) parts.push("Fibo618");
@@ -590,7 +616,7 @@ function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4
     }
 
     if (setupTag) {
-      const smcScore = (mss ? 1 : 0) + (hitOB ? 1 : 0) + (hitFVG ? 1 : 0) + (inFiboNow || tappedFiboRecent ? 1 : 0);
+      const smcScore = (structEv ? 1 : 0) + (hitOB ? 1 : 0) + (hitFVG ? 1 : 0) + (inFiboNow || tappedFiboRecent ? 1 : 0);
       signals.push({
         index: i,
         time: candles[i].time,
@@ -604,8 +630,9 @@ function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4
         tag: setupTag,
         htfAligned,
         smc: {
-          hasMSS: Boolean(mss),
-          mssPrice: mss ? mss.brokenPrice : null,
+          hasStruct: Boolean(structEv),
+          structType: structEv ? structEv.type : null, // "CHoCH" (MSS) or "BOS"
+          structPrice: structEv ? structEv.brokenPrice : null,
           hasOB: Boolean(hitOB),
           obRange: hitOB ? [hitOB.bottom, hitOB.top] : null,
           hasFVG: Boolean(hitFVG),
@@ -674,7 +701,13 @@ async function sendDiscord(webhookUrl, payload) {
 function formatSMCConfluence(smc, symbol) {
   if (!smc) return "Fibo 61.8–70%";
   const lines = [];
-  if (smc.hasMSS) lines.push(`✅ **MSS เสียโครงสร้าง** (ทะลุ ${fmt(smc.mssPrice, symbol)})`);
+  if (smc.hasStruct) {
+    lines.push(
+      smc.structType === "CHoCH"
+        ? `✅ **CHoCH / MSS กลับโครงสร้าง** (ทะลุ ${fmt(smc.structPrice, symbol)})`
+        : `✅ **BOS เบรกโครงสร้างไปต่อ** (ทะลุ ${fmt(smc.structPrice, symbol)})`
+    );
+  }
   if (smc.hasOB && smc.obRange)
     lines.push(`✅ **Order Block (OB)** (${fmt(smc.obRange[0], symbol)} – ${fmt(smc.obRange[1], symbol)})`);
   if (smc.hasFVG && smc.fvgRange)

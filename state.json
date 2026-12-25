@@ -8,5 +8,18 @@
     "biasH4": -1,
     "h4Bucket": 124873
   },
-  "lastUpdatedTH": "25 ธ.ค. 12:05"
+  "newsCache": {
+    "bucket": 83248,
+    "events": [
+      {
+        "title": "Core PCE Price Index m/m",
+        "timeSec": 1798032600
+      },
+      {
+        "title": "Final GDP q/q",
+        "timeSec": 1798032600
+      }
+    ]
+  },
+  "lastUpdatedTH": "25 ธ.ค. 12:33"
 }

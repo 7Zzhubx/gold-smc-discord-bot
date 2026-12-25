@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.36 — 24/7 Cloud Discord Signal Bot (Full SMC + Liquidity Sweep + USD News Filter)
+// SMC + Fibo v2.37 — 24/7 Cloud Discord Signal Bot (Full SMC + Pre-Alert Limit + Anti-Chase)
 // Zero npm dependencies! Runs every 5 minutes on GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
@@ -8,6 +8,8 @@
 //  - Detects Liquidity Sweep / Inducement (IDM) stop-hunt wicks!
 //  - Detects unmitigated Order Blocks (OB) & Fair Value Gaps (FVG)
 //  - Detects Custom Fibonacci Enter Zone (61.8% - 70.0%) + 3-Pattern PA
+//  - NEW v2.37: Pre-Alert Pending Limit notifications (150-650 pts BEFORE price reaches zone!)
+//  - NEW v2.37: Anti-Chase Guard (warns NOT to chase if live price already ran >200 pts past Entry!)
 //  - Auto USD High-Impact News Filter (ForexFactory calendar cached every 6h -> pauses ±30 min)
 //
 // Quota Math (Twelve Data Free Tier = 800 calls/day):
@@ -38,6 +40,7 @@ function loadState() {
       const raw = JSON.parse(fs.readFileSync(STATE_PATH, "utf8"));
       return {
         sentKeys: Array.isArray(raw.sentKeys) ? raw.sentKeys.slice(-80) : [],
+        sentPreKeys: Array.isArray(raw.sentPreKeys) ? raw.sentPreKeys.slice(-60) : [],
         activeTrade: raw.activeTrade || null,
         htfCache: raw.htfCache || null,
         newsCache: raw.newsCache || null,
@@ -47,12 +50,13 @@ function loadState() {
   } catch (err) {
     console.warn("Could not read state.json, starting fresh:", err.message);
   }
-  return { sentKeys: [], activeTrade: null, htfCache: null, newsCache: null, lastUpdatedTH: null };
+  return { sentKeys: [], sentPreKeys: [], activeTrade: null, htfCache: null, newsCache: null, lastUpdatedTH: null };
 }
 
 function saveState(st) {
   const payload = {
     sentKeys: (st.sentKeys || []).slice(-80),
+    sentPreKeys: (st.sentPreKeys || []).slice(-60),
     activeTrade: st.activeTrade || null,
     htfCache: st.htfCache || null,
     newsCache: st.newsCache || null,
@@ -791,6 +795,127 @@ function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4
 }
 
 // =========================================================================
+// NEW v2.37: Pre-Alert Pending Limit Finder (Alerts 150-650 pts BEFORE Zone!)
+// Eliminates delay completely — lets user place Buy Limit / Sell Limit in MT5 early!
+// =========================================================================
+function findPreAlertLimitPlan(candles, emaFast, emaSlow, atrArr, { symbol, biasH4, biasH1 }) {
+  const n = candles.length;
+  if (n < 60) return null;
+
+  const ptUnit = getFixedPointUnit(symbol);
+  const idx = n - 2; // latest closed M15 candle
+  const livePrice = candles[n - 1] ? candles[n - 1].close : candles[idx].close;
+  const f = emaFast[idx];
+  const s = emaSlow[idx];
+  const atr = atrArr[idx];
+  if (f == null || s == null || !atr) return null;
+
+  const structEvents = detectMarketStructure(candles, 3, 110);
+  const recentBullCHoCH = findRecentStructEvent(structEvents, idx, true, 12);
+  const recentBearCHoCH = findRecentStructEvent(structEvents, idx, false, 12);
+
+  const emaBull = f > s && livePrice > s;
+  const emaBear = f < s && livePrice < s;
+  const chochBull = recentBullCHoCH && recentBullCHoCH.type === "CHoCH" && livePrice > f;
+  const chochBear = recentBearCHoCH && recentBearCHoCH.type === "CHoCH" && livePrice < f;
+
+  const wantBull = emaBull || (!emaBear && chochBull);
+  const wantBear = emaBear || (!emaBull && chochBear);
+  if (!wantBull && !wantBear) return null;
+
+  const { obs, fvgs } = detectActiveSMCZonesAt(candles, atrArr, n - 1, 75);
+  const fibo = detectStructuralFibo(candles, atrArr, 3, 80, idx);
+  const structEv = findRecentStructEvent(structEvents, idx, wantBull, 16);
+  const htfAligned = wantBull ? biasH4 === 1 && biasH1 === 1 : biasH4 === -1 && biasH1 === -1;
+
+  // Compute Fibo 61.8-70.0% band
+  let p618 = null;
+  let p700 = null;
+  if (fibo) {
+    const lv = wantBull ? fibo.bullLevels : fibo.bearLevels;
+    const getLv = (r) => lv.find((x) => Math.abs(x.ratio - r) < 0.001)?.price;
+    p618 = getLv(0.618);
+    p700 = getLv(0.7);
+  }
+
+  // Collect candidate approaching Limit zones sitting 150-650 pts ahead of pullback
+  const minDistPts = 150;
+  const maxDistPts = 650;
+  const candidates = [];
+
+  const checkCand = (entryPrice, kind, zoneRange, zoneIdx) => {
+    if (entryPrice == null || !Number.isFinite(entryPrice)) return;
+    // BUY Limit must sit BELOW livePrice; SELL Limit must sit ABOVE livePrice
+    const distPts = (wantBull ? livePrice - entryPrice : entryPrice - livePrice) / ptUnit;
+    if (distPts < minDistPts || distPts > maxDistPts) return;
+
+    const inFiboBand =
+      p618 != null &&
+      p700 != null &&
+      (wantBull
+        ? entryPrice <= p618 + 80 * ptUnit && entryPrice >= p700 - 80 * ptUnit
+        : entryPrice >= p618 - 80 * ptUnit && entryPrice <= p700 + 80 * ptUnit);
+
+    // Check if an OB or FVG overlaps this level for confluence scoring
+    const overlapOB = obs.find(
+      (z) => z.isBullish === wantBull && entryPrice >= z.bottom - 50 * ptUnit && entryPrice <= z.top + 50 * ptUnit
+    );
+    const overlapFVG = fvgs.find(
+      (z) => z.isBullish === wantBull && entryPrice >= z.bottom - 50 * ptUnit && entryPrice <= z.top + 50 * ptUnit
+    );
+
+    const score =
+      (structEv ? 1 : 0) + (overlapOB ? 1 : 0) + (overlapFVG ? 1 : 0) + (inFiboBand ? 1 : 0);
+
+    // Require at least 2 confluences (e.g. OB+Fibo, OB+CHoCH, FVG+Fibo, OB+FVG) so pre-alerts stay sharp!
+    if (score < 2) return;
+
+    candidates.push({
+      dir: wantBull ? "BUY" : "SELL",
+      entry: entryPrice,
+      distPts: Math.round(distPts),
+      livePrice,
+      kind,
+      zoneRange,
+      zoneTime: zoneIdx != null && candles[zoneIdx] ? candles[zoneIdx].time : candles[idx].time,
+      sl: wantBull ? entryPrice - 500 * ptUnit : entryPrice + 500 * ptUnit,
+      tp1: wantBull ? entryPrice + 500 * ptUnit : entryPrice - 500 * ptUnit,
+      beSL: wantBull ? entryPrice + 100 * ptUnit : entryPrice - 100 * ptUnit,
+      tp: wantBull ? entryPrice + 1000 * ptUnit : entryPrice - 1000 * ptUnit,
+      htfAligned,
+      smc: {
+        hasStruct: Boolean(structEv),
+        structType: structEv ? structEv.type : null,
+        structPrice: structEv ? structEv.brokenPrice : null,
+        hasOB: Boolean(overlapOB),
+        obRange: overlapOB ? [overlapOB.bottom, overlapOB.top] : null,
+        hasFVG: Boolean(overlapFVG),
+        fvgRange: overlapFVG ? [overlapFVG.bottom, overlapFVG.top] : null,
+        hasFibo: inFiboBand,
+        score,
+      },
+    });
+  };
+
+  for (const z of obs) {
+    if (z.isBullish !== wantBull) continue;
+    checkCand(wantBull ? z.top : z.bottom, "OB", [z.bottom, z.top], z.index);
+  }
+  for (const z of fvgs) {
+    if (z.isBullish !== wantBull) continue;
+    checkCand(wantBull ? z.top : z.bottom, "FVG", [z.bottom, z.top], z.index);
+  }
+  if (p618 != null) {
+    checkCand(p618, "Fibo618", [Math.min(p618, p700), Math.max(p618, p700)], idx);
+  }
+
+  if (!candidates.length) return null;
+  // Pick highest confluence score first, then nearest approaching zone
+  candidates.sort((a, b) => b.smc.score - a.smc.score || a.distPts - b.distPts);
+  return candidates[0];
+}
+
+// =========================================================================
 // Smart HTF Bias Loader (Caches H1 every 1h & H4 every 4h -> ~318 calls/day!)
 // =========================================================================
 async function resolveHTFBias(state, symbol, useTD, tdKey) {
@@ -866,17 +991,17 @@ async function sendTestAlert(webhookUrl, symbol, useTD) {
     username: "SMC 24/7 Cloud Bot",
     embeds: [
       {
-        title: `✅ อัปเกรด Full SMC v2.36 (Sweep + ข่าวแดง USD) สำเร็จ! · ${symbol}`,
+        title: `✅ อัปเกรด Full SMC v2.37 (แจ้งเตือนตั้ง Limit ล่วงหน้า + กันไล่ราคา) สำเร็จ! · ${symbol}`,
         description: [
-          "บอทคลาวด์ **SMC v2.36** เพิ่มระบบคัดไม้คมขึ้นอีก 2 ตัวเรียบร้อยครับ!",
+          "บอทคลาวด์ **SMC v2.37** เพิ่มระบบแก้ปัญหาดีเลย์ 2 ตัวเรียบร้อยครับ!",
           "",
-          "• **SMC ครบ 5 เสาหลัก (M15)**: **💎 Liquidity Sweep (กวาดไส้)** + **CHoCH/BOS** + **Order Block (OB)** + **Fair Value Gap (FVG)** + **Fibo 61.8%–70%**",
-          "• **🚨 ตัวกรองข่าวแดง USD อัตโนมัติ**: งดส่งซิกก่อน–หลังข่าวแดง 30 นาที และเตือนล่วงหน้าถ้ามีข่าวแดงใน 90 นาที",
-          `• **แหล่งราคา**: ${useTD ? "Twelve Data (XAU/USD แท้ · แคช H1/H4 ~318/800 ครั้ง/วัน)" : "Binance (PAXGUSDT 24/7)"}`,
+          "• **⏳ แจ้งเตือนตั้ง Limit ล่วงหน้า**: เมื่อราคาเข้าใกล้โซนสวย (`OB / FVG / Fibo 61.8%`) ในระยะ `150–650 จุด` จะเด้งบอกราคา **Buy Limit / Sell Limit** ล่วงหน้าให้ไปตั้งรอใน MT5 ได้เลย (ออเดอร์ติดเป๊ะ 0 วิ ไม่ดีเลย์!)",
+          "• **🛡️ ตัวกันไล่ราคา (Anti-Chase)**: ถ้าซิกเข้าสดวิ่งหนีจุด `Entry` ไปเกิน `200 จุด` แล้ว จะขึ้นป้ายเหลืองเตือน **ห้ามไล่!** พร้อมแนะให้ตั้ง Limit รอย่อแทน",
+          "• **SMC ครบ 5 เสา + กรองข่าวแดง USD**: 💎 Sweep + CHoCH/BOS + OB + FVG + Fibo 61.8%–70% + พัก ±30 นาทีรอบข่าวแดง",
           "• **แผนความเสี่ยง**: SL `-500 จุด ($5)` | TP `+1,000 จุด ($10)` | บวก `+500 จุด` → กันทุน `+100 จุด` (หรือปิดถ้าทรงไม่ดี)",
         ].join("\n"),
         color: 0xf5c542,
-        footer: { text: `SMC v2.36 Full SMC + News Bot (5m) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+        footer: { text: `SMC v2.37 Full SMC + Pre-Limit Bot (5m) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
       },
     ],
   });
@@ -1036,7 +1161,7 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.36 Full SMC: Sweep+CHoCH+OB+FVG+Fibo + USD News · 5m) via ${
+    `Scanning ${symbol} (v2.37 Full SMC + Pre-Limit + Anti-Chase + USD News · 5m) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );
@@ -1079,15 +1204,18 @@ async function main() {
     return;
   }
 
-  // 3. Scan for new Full SMC signals on M15
+  // 3. Scan for new Full SMC signals on M15 (with Anti-Chase Guard!)
   const signals = scanSignals(m15, ema20, ema50, rsi, atr, { symbol, biasH4, biasH1 });
   const latestSig = signals.length ? signals[signals.length - 1] : null;
   const lastClosedIdx = m15.length - 2;
+  const livePrice = m15[m15.length - 1] ? m15[m15.length - 1].close : m15[lastClosedIdx].close;
+  const ptUnit = getFixedPointUnit(symbol);
+  let sentEntryNow = false;
 
   console.log(
-    `Latest M15 close: ${fmt(m15[lastClosedIdx].close, symbol)} | H4: ${biasLabel(biasH4)} | H1: ${biasLabel(
-      biasH1
-    )} | USD Red News (wk): ${newsInfo.totalRedEvents} | SMC Signals: ${signals.length}${
+    `Latest M15 close: ${fmt(m15[lastClosedIdx].close, symbol)} | Live: ${fmt(livePrice, symbol)} | H4: ${biasLabel(
+      biasH4
+    )} | H1: ${biasLabel(biasH1)} | USD Red News (wk): ${newsInfo.totalRedEvents} | SMC Signals: ${signals.length}${
       latestSig ? ` (latest: ${latestSig.tag})` : ""
     }`
   );
@@ -1101,6 +1229,9 @@ async function main() {
     if ((isFresh || FORCE_SEND) && passOB && (!alreadySent || FORCE_SEND)) {
       const isBuy = latestSig.dir === "BUY";
       const score = latestSig.smc ? latestSig.smc.score : 1;
+      const slipPts = Math.round(((isBuy ? livePrice - latestSig.entry : latestSig.entry - livePrice)) / ptUnit);
+      const isChased = slipPts > 200; // Ran >200 pts ($2.00) away from Entry!
+
       const gradeBadge =
         latestSig.htfAligned && score >= 3
           ? "🔥 S+ เต็มระบบ SMC+เทรนด์ใหญ่"
@@ -1110,10 +1241,25 @@ async function main() {
           ? "🔥 SMC คม (M15)"
           : "⚡ เทรดสั้น M15";
 
+      const title = isChased
+        ? `⚠️ ${latestSig.dir} SIGNAL (วิ่งหนีแล้ว +${slipPts} จุด — ห้ามไล่!) · ${symbol}`
+        : `${isBuy ? "🟢 ▲ BUY SIGNAL" : "🔴 ▼ SELL SIGNAL"} · ${symbol} (M15) ${gradeBadge}`;
+
       const fields = [
-        { name: "Setup", value: `\`${latestSig.tag}\``, inline: false },
+        { name: "Setup", value: `\`${latestSig.tag}\` · ${gradeBadge}`, inline: false },
         { name: "🧩 องค์ประกอบ SMC ที่ตรงเงื่อนไข", value: formatSMCConfluence(latestSig.smc, symbol), inline: false },
-        { name: "Entry", value: `**${fmt(latestSig.entry, symbol)}**`, inline: true },
+        {
+          name: isChased ? `🛡️ Anti-Chase (ห้ามกดไล่ราคา!)` : "📍 เช็กราคาหน้างาน",
+          value: isChased
+            ? `ราคาล่าสุด **${fmt(livePrice, symbol)}** วิ่งเลยจุดเข้าเดิมไป **+${slipPts} จุด** แล้ว!\n❌ **อย่าไล่ราคา!** แนะนำตั้ง **${
+                isBuy ? "Buy Limit" : "Sell Limit"
+              }** รอย่อกลับมาที่ **${fmt(latestSig.entry, symbol)}** หรือรอซิกรอบใหม่ครับ`
+            : `ราคาล่าสุด **${fmt(livePrice, symbol)}** (${
+                slipPts <= 0 ? `ได้ราคาดีกว่าเดิม ${Math.abs(slipPts)} จุด!` : `ห่างจุดเข้าแค่ +${slipPts} จุด`
+              }) ✅ **เข้าได้เลย**`,
+          inline: false,
+        },
+        { name: isChased ? `${isBuy ? "Buy Limit" : "Sell Limit"} (รอย่อ)` : "Entry", value: `**${fmt(latestSig.entry, symbol)}**`, inline: true },
         { name: "SL (-500 จุด)", value: `**${fmt(latestSig.sl, symbol)}**`, inline: true },
         { name: "TP (+1,000 จุด)", value: `**${fmt(latestSig.tp, symbol)}**`, inline: true },
         {
@@ -1143,10 +1289,10 @@ async function main() {
         username: "SMC 24/7 Cloud Bot",
         embeds: [
           {
-            title: `${isBuy ? "🟢 ▲ BUY SIGNAL" : "🔴 ▼ SELL SIGNAL"} · ${symbol} (M15) ${gradeBadge}`,
-            color: isBuy ? 0x26a69a : 0xef5350,
+            title,
+            color: isChased ? 0xf59e0b : isBuy ? 0x26a69a : 0xef5350,
             fields,
-            footer: { text: `SMC v2.36 Full SMC + News Bot (5m) • เวลาไทย ${formatTHTime(latestSig.time)}` },
+            footer: { text: `SMC v2.37 Full SMC + Anti-Chase (5m) • เวลาไทย ${formatTHTime(latestSig.time)}` },
           },
         ],
       });
@@ -1164,11 +1310,88 @@ async function main() {
         warnedBad: false,
       };
       changed = true;
-      console.log(`SENT DISCORD ALERT: ${sigKey} (${latestSig.tag})`);
+      sentEntryNow = true;
+      console.log(`SENT DISCORD ALERT: ${sigKey} (${latestSig.tag}, slip=${slipPts}pts, chased=${isChased})`);
     } else {
       console.log(
         `No new alert sent (latest=${sigKey}, tag=${latestSig.tag}, isFresh=${isFresh}, alreadySent=${alreadySent}, passOB=${passOB}).`
       );
+    }
+  }
+
+  // 4. NEW v2.37: Pre-Alert Pending Limit (Alerts 150-650 pts BEFORE price taps OB/FVG/Fibo618!)
+  if (!sentEntryNow && !state.activeTrade) {
+    const prePlan = findPreAlertLimitPlan(m15, ema20, ema50, atr, { symbol, biasH4, biasH1 });
+    if (prePlan) {
+      // Deduplicate by direction + zone price bucket (~$2.00) + 4-hour window so we never spam!
+      const priceBucket = Math.round(prePlan.entry / (ptUnit * 200));
+      const timeBucket = Math.floor(Date.now() / (4 * 3600 * 1000));
+      const preKey = `PRE|${symbol}|${prePlan.dir}|${priceBucket}|${timeBucket}`;
+
+      if (!state.sentPreKeys.includes(preKey)) {
+        const isBuy = prePlan.dir === "BUY";
+        const gradeBadge =
+          prePlan.htfAligned && prePlan.smc.score >= 3
+            ? "🔥 S+ เต็มระบบ"
+            : prePlan.htfAligned
+            ? "⭐ A+ ตามเทรนด์ใหญ่"
+            : "⚡ M15 โซนสวย";
+
+        const fields = [
+          {
+            name: "⏱️ ระยะทางก่อนถึงโซน (ตั้งรอล่วงหน้าได้เลย!)",
+            value: `ราคาล่าสุด **${fmt(prePlan.livePrice, symbol)}** → อีก **${prePlan.distPts} จุด** จะ${
+              isBuy ? "ย่อลงมาแตะ" : "เด้งขึ้นมาแตะ"
+            }จุดเข้า!\n*(ตั้ง **${isBuy ? "Buy Limit" : "Sell Limit"}** รอไว้ใน MT5 ล่วงหน้า ออเดอร์จะติดเป๊ะ 0 วิ ไม่ดีเลย์)*`,
+            inline: false,
+          },
+          { name: "🧩 โซน SMC ที่รอรับ", value: formatSMCConfluence(prePlan.smc, symbol), inline: false },
+          { name: `ตั้ง ${isBuy ? "Buy Limit" : "Sell Limit"}`, value: `**${fmt(prePlan.entry, symbol)}**`, inline: true },
+          { name: "SL (-500 จุด)", value: `**${fmt(prePlan.sl, symbol)}**`, inline: true },
+          { name: "TP (+1,000 จุด)", value: `**${fmt(prePlan.tp, symbol)}**`, inline: true },
+          {
+            name: "🛡️ แผนกันทุนเมื่อออเดอร์ติด (+500 จุด)",
+            value: `บวกถึง **${fmt(prePlan.tp1, symbol)}** → เลื่อน SL กันทุน **+100 จุด** ที่ **${fmt(
+              prePlan.beSL,
+              symbol
+            )}**`,
+            inline: false,
+          },
+        ];
+
+        if (newsInfo.upcomingWarning) {
+          fields.push({
+            name: "🚨 เตือนข่าวแดง USD ใกล้ถึง!",
+            value: `**${newsInfo.upcomingWarning.title}** ในอีก **${newsInfo.upcomingWarning.diffMin} นาที** (ระวังตั้ง Limit ชนข่าว)`,
+            inline: false,
+          });
+        }
+
+        fields.push(
+          { name: "R:R", value: "1 : 2.0", inline: true },
+          { name: "Trend H4 / H1", value: `H4: ${biasLabel(biasH4)} | H1: ${biasLabel(biasH1)}`, inline: true }
+        );
+
+        await sendDiscord(webhookUrl, {
+          username: "SMC 24/7 Cloud Bot",
+          embeds: [
+            {
+              title: `⏳ เตรียมตั้ง ${isBuy ? "BUY LIMIT" : "SELL LIMIT"} ล่วงหน้า! · ${symbol} (${gradeBadge})`,
+              color: 0xa855f7,
+              fields,
+              footer: { text: `SMC v2.37 Pre-Alert Limit (ไม่ดีเลย์) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+            },
+          ],
+        });
+
+        state.sentPreKeys.push(preKey);
+        changed = true;
+        console.log(`SENT PRE-ALERT LIMIT: ${preKey} (entry=${fmt(prePlan.entry, symbol)}, dist=${prePlan.distPts}pts)`);
+      } else {
+        console.log(`Pre-Alert Limit already sent for ${preKey} (dist=${prePlan.distPts}pts).`);
+      }
+    } else {
+      console.log("No approaching Pre-Alert Limit zone within 150-650 pts right now.");
     }
   }
 

@@ -1,18 +1,30 @@
 {
-  "sentKeys": [],
+  "sentKeys": [
+    "XAU/USD|BUY|1798219800"
+  ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873"
   ],
-  "activeTrade": null,
+  "activeTrade": {
+    "dir": "BUY",
+    "time": 1798219800,
+    "entry": 3639.80642,
+    "sl": 3634.80642,
+    "tp1": 3644.80642,
+    "beSL": 3640.80642,
+    "tp": 3649.80642,
+    "beMoved": false,
+    "warnedBad": false
+  },
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": 1,
-    "h1Bucket": 499499,
+    "h1Bucket": 499505,
     "biasH4": -1,
-    "h4Bucket": 124874
+    "h4Bucket": 124876
   },
   "newsCache": {
-    "bucket": 83249,
+    "bucket": 83250,
     "events": [
       {
         "title": "Core PCE Price Index m/m",
@@ -24,5 +36,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "25 ธ.ค. 18:48"
+  "lastUpdatedTH": "26 ธ.ค. 00:57"
 }

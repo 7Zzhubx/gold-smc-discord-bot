@@ -1,0 +1,57 @@
+name: SMC 24/7 Gold Discord Alert
+
+on:
+  # รันอัตโนมัติทุก 5 นาที ตลอดวัน จันทร์-ศุกร์ (+ คืนอาทิตย์ 22:00 UTC = เช้าจันทร์ 05:00 ไทย)
+  # ใช้โควตา Twelve Data แค่ ~318/800 ครั้ง/วัน (แคช H1 ทุก 1 ชม. / H4 ทุก 4 ชม.)
+  # หมายเหตุ: ตั้ง Repo เป็น Public เพื่อให้ GitHub Actions ฟรีไม่จำกัดนาที (Secrets ปลอดภัย 100%)
+  schedule:
+    - cron: '*/5 * * * 1-5'
+    - cron: '*/5 22-23 * * 0'
+
+  # ปุ่มกดรันเอง/ทดสอบส่งเข้า Discord ได้ทันทีจากหน้าเว็บ GitHub
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'เลือกโหมดการทำงาน (test = ส่งข้อความทดสอบเข้าดิส, scan = สแกนกราฟทันที)'
+        required: true
+        default: 'test'
+        type: choice
+        options:
+          - test
+          - scan
+
+permissions:
+  contents: write
+
+concurrency:
+  group: smc-discord-bot
+  cancel-in-progress: false
+
+jobs:
+  scan-gold:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run SMC v2.34 Scanner (5-Min + HTF Cache)
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}
+          BOT_MODE: ${{ github.event.inputs.mode || 'scan' }}
+        run: node bot.js
+
+      - name: Save bot state (HTF cache, dedupe & active +500 BE / TP / SL tracker)
+        run: |
+          if [ -n "$(git status --porcelain state.json)" ]; then
+            git config user.name "SMC Cloud Bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add state.json
+            git commit -m "chore: update bot alert state"
+            git push
+          fi

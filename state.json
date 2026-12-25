@@ -1,6 +1,12 @@
 {
   "sentKeys": [],
   "activeTrade": null,
-  "htfCache": null,
-  "lastUpdatedTH": null
+  "htfCache": {
+    "symbol": "XAU/USD",
+    "biasH1": 1,
+    "h1Bucket": 499492,
+    "biasH4": -1,
+    "h4Bucket": 124873
+  },
+  "lastUpdatedTH": "25 ธ.ค. 11:54"
 }

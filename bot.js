@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.35 — 24/7 Cloud Discord Signal Bot (Full SMC: MSS + FVG + OB)
+// SMC + Fibo v2.36 — 24/7 Cloud Discord Signal Bot (Full SMC + Liquidity Sweep + USD News Filter)
 // Zero npm dependencies! Runs every 5 minutes on GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
-//  - Detects real Swing Structure & MSS (Market Structure Shift)
+//  - Detects real Swing Structure: CHoCH (Change of Character / MSS) & BOS
+//  - Detects Liquidity Sweep / Inducement (IDM) stop-hunt wicks!
 //  - Detects unmitigated Order Blocks (OB) & Fair Value Gaps (FVG)
 //  - Detects Custom Fibonacci Enter Zone (61.8% - 70.0%) + 3-Pattern PA
-//  - Reports exact SMC Confluence breakdown (MSS / OB / FVG / Fibo) in Discord!
+//  - Auto USD High-Impact News Filter (ForexFactory calendar cached every 6h -> pauses ±30 min)
 //
 // Quota Math (Twelve Data Free Tier = 800 calls/day):
 //  - M15 fetch every 5 min:   288 calls/day
@@ -39,13 +40,14 @@ function loadState() {
         sentKeys: Array.isArray(raw.sentKeys) ? raw.sentKeys.slice(-80) : [],
         activeTrade: raw.activeTrade || null,
         htfCache: raw.htfCache || null,
+        newsCache: raw.newsCache || null,
         lastUpdatedTH: raw.lastUpdatedTH || null,
       };
     }
   } catch (err) {
     console.warn("Could not read state.json, starting fresh:", err.message);
   }
-  return { sentKeys: [], activeTrade: null, htfCache: null, lastUpdatedTH: null };
+  return { sentKeys: [], activeTrade: null, htfCache: null, newsCache: null, lastUpdatedTH: null };
 }
 
 function saveState(st) {
@@ -53,6 +55,7 @@ function saveState(st) {
     sentKeys: (st.sentKeys || []).slice(-80),
     activeTrade: st.activeTrade || null,
     htfCache: st.htfCache || null,
+    newsCache: st.newsCache || null,
     lastUpdatedTH: formatTHTime(Math.floor(Date.now() / 1000)),
   };
   fs.writeFileSync(STATE_PATH, JSON.stringify(payload, null, 2) + "\n", "utf8");
@@ -350,6 +353,126 @@ function findRecentStructEvent(structEvents, endIdx, wantBull, maxBreakAge = 16)
   return null;
 }
 
+// Detect Real Liquidity Sweep / Inducement (IDM) stop-hunt wick in the recent 4-bar setup window
+function detectLiquiditySweep(candles, endIdx, wantBull, lookback = 36) {
+  const minScan = Math.max(2, endIdx - lookback);
+  const clusterStart = Math.max(2, endIdx - 3);
+  const closeNow = candles[endIdx].close;
+
+  // Scan prior confirmed swing lows (SSL for BUY) or swing highs (BSL for SELL)
+  for (let s = endIdx - 3; s >= minScan; s--) {
+    if (wantBull) {
+      const isSwingLow =
+        candles[s].low < candles[s - 1].low &&
+        candles[s].low <= candles[s - 2].low &&
+        candles[s].low < candles[s + 1].low &&
+        candles[s].low <= candles[s + 2].low;
+      if (!isSwingLow) continue;
+
+      const liqPrice = candles[s].low;
+      // Ensure this liquidity pool stayed intact until the recent setup cluster
+      let brokenEarlier = false;
+      for (let m = s + 1; m < clusterStart; m++) {
+        if (candles[m].low < liqPrice) {
+          brokenEarlier = true;
+          break;
+        }
+      }
+      if (brokenEarlier) continue;
+
+      // Check if a candle in the recent cluster swept BELOW liqPrice & closed back ABOVE it
+      for (let b = endIdx; b >= clusterStart; b--) {
+        if (candles[b].low < liqPrice && candles[b].close > liqPrice && closeNow > liqPrice) {
+          return { sweptPrice: liqPrice, sweepIndex: b };
+        }
+      }
+    } else {
+      const isSwingHigh =
+        candles[s].high > candles[s - 1].high &&
+        candles[s].high >= candles[s - 2].high &&
+        candles[s].high > candles[s + 1].high &&
+        candles[s].high >= candles[s + 2].high;
+      if (!isSwingHigh) continue;
+
+      const liqPrice = candles[s].high;
+      let brokenEarlier = false;
+      for (let m = s + 1; m < clusterStart; m++) {
+        if (candles[m].high > liqPrice) {
+          brokenEarlier = true;
+          break;
+        }
+      }
+      if (brokenEarlier) continue;
+
+      // Check if a candle in the recent cluster swept ABOVE liqPrice & closed back BELOW it
+      for (let b = endIdx; b >= clusterStart; b--) {
+        if (candles[b].high > liqPrice && candles[b].close < liqPrice && closeNow < liqPrice) {
+          return { sweptPrice: liqPrice, sweepIndex: b };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+// =========================================================================
+// USD High-Impact Economic Calendar Filter (ForexFactory JSON cached every 6h)
+// =========================================================================
+async function resolveUSDNewsState(state) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const sixHourBucket = Math.floor(nowSec / (6 * 3600));
+  let newsCache = state.newsCache && Array.isArray(state.newsCache.events) ? state.newsCache : null;
+  let cacheUpdated = false;
+
+  if (!newsCache || newsCache.bucket !== sixHourBucket) {
+    try {
+      const res = await fetch("https://nfs.faireconomy.media/ff_calendar_thisweek.json", {
+        headers: { "User-Agent": "SMC-Gold-Bot/2.36" },
+      });
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows)) {
+          const usdRed = rows
+            .filter((r) => String(r.country || "").toUpperCase() === "USD" && String(r.impact || "").toLowerCase() === "high")
+            .map((r) => ({
+              title: String(r.title || "USD High-Impact News"),
+              timeSec: Math.floor(Date.parse(r.date) / 1000),
+            }))
+            .filter((e) => Number.isFinite(e.timeSec));
+
+          newsCache = { bucket: sixHourBucket, events: usdRed };
+          state.newsCache = newsCache;
+          cacheUpdated = true;
+          console.log(`Refreshed USD Red News Calendar: ${usdRed.length} high-impact events this week.`);
+        }
+      } else {
+        console.warn(`News calendar HTTP ${res.status} — keeping cached events.`);
+      }
+    } catch (err) {
+      console.warn(`News calendar fetch skipped (${err.message}) — keeping cached events.`);
+    }
+  }
+
+  const events = newsCache && Array.isArray(newsCache.events) ? newsCache.events : [];
+  let blockedEvent = null; // within ±30 min
+  let upcomingWarning = null; // 31–90 min ahead
+
+  for (const ev of events) {
+    const diffMin = Math.round((ev.timeSec - nowSec) / 60);
+    if (Math.abs(diffMin) <= 30) {
+      blockedEvent = { ...ev, diffMin };
+      break;
+    }
+    if (diffMin > 30 && diffMin <= 90) {
+      if (!upcomingWarning || diffMin < upcomingWarning.diffMin) {
+        upcomingWarning = { ...ev, diffMin };
+      }
+    }
+  }
+
+  return { blockedEvent, upcomingWarning, cacheUpdated, totalRedEvents: events.length };
+}
+
 function detectStructuralFibo(candles, atrArr, swingStr = 3, lookback = 80, endIndex = null) {
   const lastIdx = endIndex != null ? endIndex : candles.length - 2;
   if (lastIdx < swingStr * 2 + 5) return null;
@@ -499,14 +622,16 @@ function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4
 
     const htfAligned = wantBull ? biasH4 === 1 && biasH1 === 1 : biasH4 === -1 && biasH1 === -1;
 
-    // Gather ALL 4 SMC Pillars at bar i:
+    // Gather ALL 5 SMC Pillars at bar i:
     // 1. Order Blocks (OB) & Fair Value Gaps (FVG)
     const { obs, fvgs } = detectActiveSMCZonesAt(candles, atrArr, i, 75);
     // 2. Market Structure: CHoCH (Change of Character / MSS) or BOS (Break of Structure)
     const structEv = findRecentStructEvent(structEvents, i, wantBull, 16);
-    // 3. Structural Fibonacci (Enter 61.8-70.0%)
+    // 3. Liquidity Sweep / Inducement (IDM) stop-hunt wick
+    const sweep = detectLiquiditySweep(candles, i, wantBull, 36);
+    // 4. Structural Fibonacci (Enter 61.8-70.0%)
     const fibo = detectStructuralFibo(candles, atrArr, 3, 80, i);
-    // 4. 3-Pattern PA Reversal
+    // 5. 3-Pattern PA Reversal
     const pa = checkPA3(candles, i, wantBull);
 
     const touchLow = Math.min(candles[i].low, candles[i - 1].low);
@@ -590,13 +715,23 @@ function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4
     // 1. Full SMC: CHoCH/BOS (MSS) + (OB + FVG) or CHoCH/BOS + OB or CHoCH/BOS + FVG
     if (candleRightDir && structEv && (hitOB || hitFVG)) {
       const parts = ["SMC", structEv.type];
+      if (sweep) parts.push("Sweep");
       if (hitOB) parts.push("OB");
       if (hitFVG) parts.push("FVG");
       if (inFiboNow || tappedFiboRecent) parts.push("Fibo618");
       if (pa) parts.push(pa);
       setupTag = parts.join("+");
     }
-    // 2. SMC Order Block + PA Reversal (with or without FVG / Fibo 61.8-70%)
+    // 2. Liquidity Sweep + Order Block / FVG Reversal (Classic SMC Stop-Hunt Entry!)
+    else if (candleRightDir && sweep && (hitOB || hitFVG || pa)) {
+      const parts = ["SMC", "Sweep"];
+      if (hitOB) parts.push("OB");
+      if (hitFVG) parts.push("FVG");
+      if (inFiboNow || tappedFiboRecent) parts.push("Fibo618");
+      if (pa) parts.push(pa);
+      setupTag = parts.join("+");
+    }
+    // 3. SMC Order Block + PA Reversal (with or without FVG / Fibo 61.8-70%)
     else if (hitOB && pa) {
       const parts = ["SMC", "OB"];
       if (hitFVG) parts.push("FVG");
@@ -604,19 +739,24 @@ function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4
       parts.push(pa);
       setupTag = parts.join("+");
     }
-    // 3. FVG Pullback after Fibo Enter 61.8-70% (MSS+FVG+Enter618 style)
+    // 4. FVG Pullback after Fibo Enter 61.8-70% (MSS+FVG+Enter618 style)
     else if (candleRightDir && hitFVG && tappedFiboRecent) {
       const parts = ["SMC", "FVG", "Fibo618"];
       if (pa) parts.push(pa);
       setupTag = parts.join("+");
     }
-    // 4. Fibo Enter 61.8-70% + PA 3 Patterns
+    // 5. Fibo Enter 61.8-70% + PA 3 Patterns
     else if (inFiboNow && pa) {
       setupTag = `FIBO618+${pa}`;
     }
 
     if (setupTag) {
-      const smcScore = (structEv ? 1 : 0) + (hitOB ? 1 : 0) + (hitFVG ? 1 : 0) + (inFiboNow || tappedFiboRecent ? 1 : 0);
+      const smcScore =
+        (structEv ? 1 : 0) +
+        (sweep ? 1 : 0) +
+        (hitOB ? 1 : 0) +
+        (hitFVG ? 1 : 0) +
+        (inFiboNow || tappedFiboRecent ? 1 : 0);
       signals.push({
         index: i,
         time: candles[i].time,
@@ -631,8 +771,10 @@ function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4
         htfAligned,
         smc: {
           hasStruct: Boolean(structEv),
-          structType: structEv ? structEv.type : null, // "CHoCH" (MSS) or "BOS"
+          structType: structEv ? structEv.type : null,
           structPrice: structEv ? structEv.brokenPrice : null,
+          hasSweep: Boolean(sweep),
+          sweepPrice: sweep ? sweep.sweptPrice : null,
           hasOB: Boolean(hitOB),
           obRange: hitOB ? [hitOB.bottom, hitOB.top] : null,
           hasFVG: Boolean(hitFVG),
@@ -701,6 +843,8 @@ async function sendDiscord(webhookUrl, payload) {
 function formatSMCConfluence(smc, symbol) {
   if (!smc) return "Fibo 61.8–70%";
   const lines = [];
+  if (smc.hasSweep)
+    lines.push(`💎 **กวาดสภาพคล่อง (Liquidity Sweep)** (ไส้กวาด ${fmt(smc.sweepPrice, symbol)})`);
   if (smc.hasStruct) {
     lines.push(
       smc.structType === "CHoCH"
@@ -722,17 +866,17 @@ async function sendTestAlert(webhookUrl, symbol, useTD) {
     username: "SMC 24/7 Cloud Bot",
     embeds: [
       {
-        title: `✅ อัปเกรดระบบ Full SMC (MSS + OB + FVG) สำเร็จ! · ${symbol}`,
+        title: `✅ อัปเกรด Full SMC v2.36 (Sweep + ข่าวแดง USD) สำเร็จ! · ${symbol}`,
         description: [
-          "บอทคลาวด์ **SMC v2.35** อัปเกรดครบชุดเทคนิค SMC แล้วครับ!",
+          "บอทคลาวด์ **SMC v2.36** เพิ่มระบบคัดไม้คมขึ้นอีก 2 ตัวเรียบร้อยครับ!",
           "",
-          "• **องค์ประกอบที่สแกน (M15)**: **MSS เสียโครงสร้าง** + **Order Block (OB)** + **Fair Value Gap (FVG)** + **Fibo 61.8%–70%** + **PA 3 ท่า**",
+          "• **SMC ครบ 5 เสาหลัก (M15)**: **💎 Liquidity Sweep (กวาดไส้)** + **CHoCH/BOS** + **Order Block (OB)** + **Fair Value Gap (FVG)** + **Fibo 61.8%–70%**",
+          "• **🚨 ตัวกรองข่าวแดง USD อัตโนมัติ**: งดส่งซิกก่อน–หลังข่าวแดง 30 นาที และเตือนล่วงหน้าถ้ามีข่าวแดงใน 90 นาที",
           `• **แหล่งราคา**: ${useTD ? "Twelve Data (XAU/USD แท้ · แคช H1/H4 ~318/800 ครั้ง/วัน)" : "Binance (PAXGUSDT 24/7)"}`,
-          "• **แผนความเสี่ยง**: SL `-500 จุด ($5)` | TP `+1,000 จุด ($10)`",
-          "• **แผนกันทุนไวทุก 5 นาที**: บวก `+500 จุด` → เตือนเลื่อน SL กันทุน `+100 จุด` (หรือปิดเลยถ้าทรงไม่ดี)",
+          "• **แผนความเสี่ยง**: SL `-500 จุด ($5)` | TP `+1,000 จุด ($10)` | บวก `+500 จุด` → กันทุน `+100 จุด` (หรือปิดถ้าทรงไม่ดี)",
         ].join("\n"),
         color: 0xf5c542,
-        footer: { text: `SMC v2.35 Full SMC Bot (5m) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+        footer: { text: `SMC v2.36 Full SMC + News Bot (5m) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
       },
     ],
   });
@@ -891,10 +1035,18 @@ async function main() {
     return;
   }
 
-  console.log(`Scanning ${symbol} (v2.35 Full SMC: MSS+OB+FVG+Fibo · 5m) via ${useTD ? "Twelve Data" : "Binance 24/7"}...`);
+  console.log(
+    `Scanning ${symbol} (v2.36 Full SMC: Sweep+CHoCH+OB+FVG+Fibo + USD News · 5m) via ${
+      useTD ? "Twelve Data" : "Binance 24/7"
+    }...`
+  );
 
   const state = loadState();
   let changed = false;
+
+  // 0. Check USD High-Impact News Calendar (cached every 6h)
+  const newsInfo = await resolveUSDNewsState(state);
+  if (newsInfo.cacheUpdated) changed = true;
 
   const m15 = useTD
     ? await fetchTwelveData(symbol, "15min", 120, tdKey)
@@ -902,6 +1054,7 @@ async function main() {
 
   if (!m15 || m15.length < 60) {
     console.log("Not enough M15 candles returned.");
+    if (changed) saveState(state);
     return;
   }
 
@@ -913,11 +1066,20 @@ async function main() {
   const rsi = calcRSI(m15, 14);
   const atr = calcATR(m15, 14);
 
-  // 1. Check active tracked trade first (BE +500->+100 / Smart Exit / TP / SL)
+  // 1. Always track active open trade first (BE +500->+100 / Smart Exit / TP / SL even during news!)
   const tradeUpdated = await checkActiveTrade(state, m15, rsi, ema20, symbol, webhookUrl);
   if (tradeUpdated) changed = true;
 
-  // 2. Scan for new Full SMC signals on M15
+  // 2. Pause NEW entry signals within ±30 min of USD High-Impact News!
+  if (newsInfo.blockedEvent && !FORCE_SEND) {
+    console.log(
+      `PAUSED NEW SIGNALS: USD High-Impact News "${newsInfo.blockedEvent.title}" (${newsInfo.blockedEvent.diffMin} min from now).`
+    );
+    if (changed) saveState(state);
+    return;
+  }
+
+  // 3. Scan for new Full SMC signals on M15
   const signals = scanSignals(m15, ema20, ema50, rsi, atr, { symbol, biasH4, biasH1 });
   const latestSig = signals.length ? signals[signals.length - 1] : null;
   const lastClosedIdx = m15.length - 2;
@@ -925,7 +1087,9 @@ async function main() {
   console.log(
     `Latest M15 close: ${fmt(m15[lastClosedIdx].close, symbol)} | H4: ${biasLabel(biasH4)} | H1: ${biasLabel(
       biasH1
-    )} | SMC Signals found: ${signals.length}${latestSig ? ` (latest: ${latestSig.tag})` : ""}`
+    )} | USD Red News (wk): ${newsInfo.totalRedEvents} | SMC Signals: ${signals.length}${
+      latestSig ? ` (latest: ${latestSig.tag})` : ""
+    }`
   );
 
   if (latestSig) {
@@ -946,30 +1110,43 @@ async function main() {
           ? "🔥 SMC คม (M15)"
           : "⚡ เทรดสั้น M15";
 
+      const fields = [
+        { name: "Setup", value: `\`${latestSig.tag}\``, inline: false },
+        { name: "🧩 องค์ประกอบ SMC ที่ตรงเงื่อนไข", value: formatSMCConfluence(latestSig.smc, symbol), inline: false },
+        { name: "Entry", value: `**${fmt(latestSig.entry, symbol)}**`, inline: true },
+        { name: "SL (-500 จุด)", value: `**${fmt(latestSig.sl, symbol)}**`, inline: true },
+        { name: "TP (+1,000 จุด)", value: `**${fmt(latestSig.tp, symbol)}**`, inline: true },
+        {
+          name: "🛡️ แผนกันทุน (+500 จุด)",
+          value: `ถึง **${fmt(latestSig.tp1, symbol)}** → เลื่อน SL กันทุน **+100 จุด** ที่ **${fmt(
+            latestSig.beSL,
+            symbol
+          )}** *(หรือปิดทำกำไรเลยถ้าทรงไม่ดี)*`,
+          inline: false,
+        },
+      ];
+
+      if (newsInfo.upcomingWarning) {
+        fields.push({
+          name: "🚨 เตือนข่าวแดง USD ใกล้ถึง!",
+          value: `**${newsInfo.upcomingWarning.title}** ในอีก **${newsInfo.upcomingWarning.diffMin} นาที** (ระวังความผันผวน/กันทุนก่อนข่าวออก)`,
+          inline: false,
+        });
+      }
+
+      fields.push(
+        { name: "R:R", value: "1 : 2.0", inline: true },
+        { name: "Trend H4 / H1", value: `H4: ${biasLabel(biasH4)} | H1: ${biasLabel(biasH1)}`, inline: true }
+      );
+
       await sendDiscord(webhookUrl, {
         username: "SMC 24/7 Cloud Bot",
         embeds: [
           {
             title: `${isBuy ? "🟢 ▲ BUY SIGNAL" : "🔴 ▼ SELL SIGNAL"} · ${symbol} (M15) ${gradeBadge}`,
             color: isBuy ? 0x26a69a : 0xef5350,
-            fields: [
-              { name: "Setup", value: `\`${latestSig.tag}\``, inline: false },
-              { name: "🧩 องค์ประกอบ SMC ที่ตรงเงื่อนไข", value: formatSMCConfluence(latestSig.smc, symbol), inline: false },
-              { name: "Entry", value: `**${fmt(latestSig.entry, symbol)}**`, inline: true },
-              { name: "SL (-500 จุด)", value: `**${fmt(latestSig.sl, symbol)}**`, inline: true },
-              { name: "TP (+1,000 จุด)", value: `**${fmt(latestSig.tp, symbol)}**`, inline: true },
-              {
-                name: "🛡️ แผนกันทุน (+500 จุด)",
-                value: `ถึง **${fmt(latestSig.tp1, symbol)}** → เลื่อน SL กันทุน **+100 จุด** ที่ **${fmt(
-                  latestSig.beSL,
-                  symbol
-                )}** *(หรือปิดทำกำไรเลยถ้าทรงไม่ดี)*`,
-                inline: false,
-              },
-              { name: "R:R", value: "1 : 2.0", inline: true },
-              { name: "Trend H4 / H1", value: `H4: ${biasLabel(biasH4)} | H1: ${biasLabel(biasH1)}`, inline: true },
-            ],
-            footer: { text: `SMC v2.35 Full SMC Bot (5m) • เวลาไทย ${formatTHTime(latestSig.time)}` },
+            fields,
+            footer: { text: `SMC v2.36 Full SMC + News Bot (5m) • เวลาไทย ${formatTHTime(latestSig.time)}` },
           },
         ],
       });

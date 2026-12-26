@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.38 — 24/7 Cloud Discord Signal Bot (Full SMC + Multi-Trade TP/BE/SL Tracker)
-// Zero npm dependencies! Runs every 5 minutes on GitHub Actions (Public = Unlimited Free).
+// SMC + Fibo v2.39 — 24/7 Cloud Discord Signal Bot (Full SMC + TP/BE/SL + Daily 23:30 Summary)
+// Zero npm dependencies! Runs every 5 minutes via cron-job.org -> GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
 //  - Detects real Swing Structure: CHoCH (Change of Character / MSS) & BOS
@@ -10,7 +10,8 @@
 //  - Detects Custom Fibonacci Enter Zone (61.8% - 70.0%) + 3-Pattern PA
 //  - Pre-Alert Pending Limit notifications (150-650 pts BEFORE price reaches zone!)
 //  - Anti-Chase Guard (warns NOT to chase if live price already ran >200 pts past Entry!)
-//  - NEW v2.38: Multi-Trade Chronological TP / BE (+500->+100) / SL Tracker + Pending Limit Fill + Scoreboard!
+//  - Multi-Trade Chronological TP / BE (+500->+100) / SL Tracker + Limit Auto-Fill + Scoreboard
+//  - NEW v2.39: Expire stale holiday/weekend trades (>18h) BEFORE TP/SL check + Daily 23:30 TH Summary & Win Rate!
 //  - Auto USD High-Impact News Filter (ForexFactory calendar cached every 6h -> pauses ±30 min)
 //
 // Quota Math (Twelve Data Free Tier = 800 calls/day):
@@ -52,12 +53,24 @@ function loadState() {
             netPts: Number(raw.stats.netPts) || 0,
           }
         : { tp: 0, be: 0, sl: 0, netPts: 0 };
+      const dailyStats = raw.dailyStats && typeof raw.dailyStats === "object"
+        ? {
+            dateTH: raw.dailyStats.dateTH || null,
+            signals: Number(raw.dailyStats.signals) || 0,
+            tp: Number(raw.dailyStats.tp) || 0,
+            be: Number(raw.dailyStats.be) || 0,
+            sl: Number(raw.dailyStats.sl) || 0,
+            netPts: Number(raw.dailyStats.netPts) || 0,
+            reportSent: Boolean(raw.dailyStats.reportSent),
+          }
+        : null;
       return {
         sentKeys: Array.isArray(raw.sentKeys) ? raw.sentKeys.slice(-80) : [],
         sentPreKeys: Array.isArray(raw.sentPreKeys) ? raw.sentPreKeys.slice(-60) : [],
         activeTrades: activeTrades.slice(-5),
         pendingLimits: Array.isArray(raw.pendingLimits) ? raw.pendingLimits.slice(-3) : [],
         stats,
+        dailyStats,
         htfCache: raw.htfCache || null,
         newsCache: raw.newsCache || null,
         lastUpdatedTH: raw.lastUpdatedTH || null,
@@ -72,6 +85,7 @@ function loadState() {
     activeTrades: [],
     pendingLimits: [],
     stats: { tp: 0, be: 0, sl: 0, netPts: 0 },
+    dailyStats: null,
     htfCache: null,
     newsCache: null,
     lastUpdatedTH: null,
@@ -85,11 +99,50 @@ function saveState(st) {
     activeTrades: (st.activeTrades || []).slice(-5),
     pendingLimits: (st.pendingLimits || []).slice(-3),
     stats: st.stats || { tp: 0, be: 0, sl: 0, netPts: 0 },
+    dailyStats: st.dailyStats || null,
     htfCache: st.htfCache || null,
     newsCache: st.newsCache || null,
     lastUpdatedTH: formatTHTime(Math.floor(Date.now() / 1000)),
   };
   fs.writeFileSync(STATE_PATH, JSON.stringify(payload, null, 2) + "\n", "utf8");
+}
+
+function getTHNowParts(nowMs = Date.now()) {
+  const th = new Date(nowMs + 7 * 3600 * 1000);
+  const yyyy = th.getUTCFullYear();
+  const mm = String(th.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(th.getUTCDate()).padStart(2, "0");
+  const dateTH = `${yyyy}-${mm}-${dd}`;
+  const dateDisplayTH = new Date(nowMs).toLocaleDateString("th-TH", {
+    timeZone: "Asia/Bangkok",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+  return {
+    dateTH,
+    dateDisplayTH,
+    hour: th.getUTCHours(),
+    minute: th.getUTCMinutes(),
+    dayOfWeek: th.getUTCDay(), // 0=Sun .. 6=Sat (in Thailand time!)
+  };
+}
+
+function ensureDailyStats(state) {
+  const th = getTHNowParts();
+  if (!state.dailyStats || state.dailyStats.dateTH !== th.dateTH) {
+    state.dailyStats = {
+      dateTH: th.dateTH,
+      signals: 0,
+      tp: 0,
+      be: 0,
+      sl: 0,
+      netPts: 0,
+      reportSent: false,
+    };
+    return { th, reset: true };
+  }
+  return { th, reset: false };
 }
 
 // =========================================================================
@@ -1018,20 +1071,82 @@ async function sendTestAlert(webhookUrl, symbol, useTD) {
     username: "SMC 24/7 Cloud Bot",
     embeds: [
       {
-        title: `✅ อัปเกรด Full SMC v2.38 (ติดตามผล TP / กันทุน / SL ครบทุกไม้!) · ${symbol}`,
+        title: `✅ อัปเกรด Full SMC v2.39 (สรุปยอดรายวัน 23:30 น. + วินเรท) สำเร็จ! · ${symbol}`,
         description: [
-          "บอทคลาวด์ **SMC v2.38** อัปเกรดระบบติดตามผล **TP / กันทุน / SL** แบบละเอียดเรียบร้อยครับ!",
+          "บอทคลาวด์ **SMC v2.39** พร้อมใช้งานเต็มระบบแล้วครับ!",
           "",
-          "• **🎯 เด้งแจ้งผลครบทุกไม้ (สูงสุด 5 ไม้พร้อมกัน)**: แจ้งทันทีเมื่อชน **`🎯 HIT TP (+1,000 จุด)`**, **`🛡️ ถึง +500 จุด (เลื่อนกันทุน +100 จุด)`**, **`✅ ชน SL กันทุน (+100 จุด)`**, หรือ **`🛑 ชน SL (-500 จุด)`**",
-          "• **⏳ ติดตามออเดอร์ Limit ล่วงหน้า**: พอบอกตั้ง Limit แล้วราคาลง/ขึ้นมาแตะจริง จะเด้งบอก **`✅ ออเดอร์ LIMIT ติดแล้ว!`** แล้วตามต่อจนถึง TP/SL ให้อัตโนมัติ!",
-          "• **📊 สรุปสถิติสะสมทุกครั้งที่ปิดไม้**: นับให้เลยว่า TP กี่ไม้ / กันทุนกี่ไม้ / SL กี่ไม้ / รวมกำไร-ขาดทุนกี่จุด",
-          "• **SMC ครบ 5 เสา + กรองข่าวแดง USD**: 💎 Sweep + CHoCH/BOS + OB + FVG + Fibo 61.8%–70%",
+          "• **📊 สรุปยอดรายวันอัตโนมัติ (ทุกคืน `23:30 น.` จันทร์–ศุกร์)**: สรุปครบว่าวันนี้ได้กี่ **TP**, กี่ **กันทุน**, กี่ **SL**, **รวมกี่จุด**, และ **Win Rate (%)** พร้อมยอดสะสมทั้งหมด!",
+          "• **🧹 ตัดไม้ค้างข้ามวันหยุดอัตโนมัติ**: ไม้ที่เกิน 18 ชม. (เช่น ไม้ค้างวันหยุดคริสต์มาส) จะหมดอายุก่อนเช็ก TP/SL ป้องกันแจ้งเตือนเพี้ยนเช้าวันจันทร์",
+          "• **🎯 ติดตามผล TP / กันทุน / SL ครบทุกไม้ (สูงสุด 5 ไม้ + Limit ล่วงหน้า)**",
+          "• **SMC ครบ 5 เสา + กรองข่าวแดง USD + รันตรงเวลาทุก 5 นาที**",
         ].join("\n"),
         color: 0xf5c542,
-        footer: { text: `SMC v2.38 Multi-Trade TP/SL Tracker (5m) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+        footer: { text: `SMC v2.39 Daily Summary + TP/SL Tracker (5m) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
       },
     ],
   });
+}
+
+async function maybeSendDailySummary(state, symbol, webhookUrl) {
+  const { th } = ensureDailyStats(state);
+  const d = state.dailyStats;
+
+  // Send once per weekday (Mon-Fri Thailand time) starting at 23:30 TH
+  const isWeekdayTH = th.dayOfWeek >= 1 && th.dayOfWeek <= 5;
+  if (!isWeekdayTH || d.reportSent) return false;
+  if (th.hour < 23 || (th.hour === 23 && th.minute < 30)) return false;
+
+  const closedToday = d.tp + d.be + d.sl;
+  const winBeRate = closedToday > 0 ? Math.round(((d.tp + d.be) / closedToday) * 100) : 0;
+  const pureTpRate = closedToday > 0 ? Math.round((d.tp / closedToday) * 100) : 0;
+  const sign = d.netPts >= 0 ? "+" : "";
+  const usdMove = (d.netPts / 100).toFixed(2);
+  const runningNow = Array.isArray(state.activeTrades) ? state.activeTrades.length : 0;
+
+  const color = d.netPts > 0 ? 0x22c55e : d.netPts < 0 ? 0xef4444 : 0x38bdf8;
+  const resultHeadline =
+    closedToday === 0
+      ? "วันนี้ยังไม่มีออเดอร์ปิด TP / SL ครับ"
+      : `รวมสุทธิวันนี้: **${sign}${d.netPts.toLocaleString()} จุด** (\`${sign}$${usdMove}\` · ~${sign}$${usdMove} ต่อ 0.01 lot)`;
+
+  await sendDiscord(webhookUrl, {
+    username: "SMC 24/7 Cloud Bot",
+    embeds: [
+      {
+        title: `📊 สรุปยอดเทรดประจำวัน · ${symbol} (${th.dateDisplayTH})`,
+        description: resultHeadline,
+        color,
+        fields: [
+          { name: "🎯 ชน TP (+1,000 จุด)", value: `**${d.tp} ไม้**`, inline: true },
+          { name: "🛡️ กันทุน (+100 จุด)", value: `**${d.be} ไม้**`, inline: true },
+          { name: "🛑 ชน SL (-500 จุด)", value: `**${d.sl} ไม้**`, inline: true },
+          {
+            name: "🏆 Win Rate วันนี้",
+            value:
+              closedToday > 0
+                ? `**${winBeRate}%** (ไม่แพ้: TP+กันทุน) | TP เต็ม **${pureTpRate}%**`
+                : "ยังไม่มีไม้ปิดผล",
+            inline: false,
+          },
+          {
+            name: "📌 กิจกรรมวันนี้",
+            value: `ซิกเข้าทั้งหมด: **${d.signals} ไม้** | ปิดผลแล้ว: **${closedToday} ไม้** | กำลังวิ่งอยู่: **${runningNow} ไม้**`,
+            inline: false,
+          },
+          {
+            name: "📈 สถิติสะสมทั้งหมด",
+            value: formatScoreboard(state.stats),
+            inline: false,
+          },
+        ],
+        footer: { text: `SMC v2.39 Daily Report (23:30 น.) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+      },
+    ],
+  });
+
+  d.reportSent = true;
+  console.log(`SENT DAILY SUMMARY (${th.dateTH}): TP=${d.tp}, BE=${d.be}, SL=${d.sl}, Net=${sign}${d.netPts}pts, WR=${winBeRate}%`);
+  return true;
 }
 
 function formatScoreboard(stats) {
@@ -1130,11 +1245,19 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
   const latestPrice = liveBar ? liveBar.close : closedBar.close;
 
   if (!state.stats) state.stats = { tp: 0, be: 0, sl: 0, netPts: 0 };
+  ensureDailyStats(state);
 
   const stillOpen = [];
   let changed = false;
 
   for (const tr of state.activeTrades) {
+    // 0. Expire stale holiday/weekend trades (>18h old) FIRST so weekend gaps never trigger bogus TP/SL!
+    if (nowSec - tr.time > 18 * 3600) {
+      console.log(`EXPIRED STALE TRADE (>18h): ${tr.dir} @ ${fmt(tr.entry, symbol)} (opened ${formatTHTime(tr.time)})`);
+      changed = true;
+      continue;
+    }
+
     const isBuy = tr.dir === "BUY";
     // Inspect candles strictly after entry candle (or starting at fill bar for LIMIT trades)
     const barsSince = m15.filter((b) => (tr.source === "LIMIT" ? b.time >= tr.time : b.time > tr.time));
@@ -1186,6 +1309,8 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
     if (outcome === "TP") {
       state.stats.tp += 1;
       state.stats.netPts += 1000;
+      state.dailyStats.tp += 1;
+      state.dailyStats.netPts += 1000;
       changed = true;
       await sendDiscord(webhookUrl, {
         username: "SMC 24/7 Cloud Bot",
@@ -1198,7 +1323,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
               formatScoreboard(state.stats),
             ].join("\n"),
             color: 0x22c55e,
-            footer: { text: `SMC v2.38 TP/SL Tracker • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.39 TP/SL Tracker • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
@@ -1210,6 +1335,8 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
     if (outcome === "BE_SL") {
       state.stats.be += 1;
       state.stats.netPts += 100;
+      state.dailyStats.be += 1;
+      state.dailyStats.netPts += 100;
       changed = true;
       await sendDiscord(webhookUrl, {
         username: "SMC 24/7 Cloud Bot",
@@ -1222,7 +1349,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
               formatScoreboard(state.stats),
             ].join("\n"),
             color: 0x14b8a6,
-            footer: { text: `SMC v2.38 TP/SL Tracker • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.39 TP/SL Tracker • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
@@ -1234,6 +1361,8 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
     if (outcome === "SL") {
       state.stats.sl += 1;
       state.stats.netPts -= 500;
+      state.dailyStats.sl += 1;
+      state.dailyStats.netPts -= 500;
       changed = true;
       await sendDiscord(webhookUrl, {
         username: "SMC 24/7 Cloud Bot",
@@ -1246,7 +1375,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
               formatScoreboard(state.stats),
             ].join("\n"),
             color: 0xef4444,
-            footer: { text: `SMC v2.38 TP/SL Tracker • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.39 TP/SL Tracker • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
@@ -1302,12 +1431,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
       }
     }
 
-    // Expire stale tracked trade after 18 hours
-    if (nowSec - tr.time > 18 * 3600) {
-      changed = true;
-      continue;
-    }
-
+    // Still open (expiry already checked above!)
     stillOpen.push(tr);
   }
 
@@ -1331,7 +1455,7 @@ async function main() {
   }
 
   if (MODE === "test") {
-    console.log(`Sending v2.38 Full SMC TP/SL Tracker test Discord alert for ${symbol}...`);
+    console.log(`Sending v2.39 Daily Summary + TP/SL Tracker test Discord alert for ${symbol}...`);
     await sendTestAlert(webhookUrl, symbol, useTD);
     console.log("Test alert sent successfully!");
     return;
@@ -1344,13 +1468,15 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.38 Full SMC + Multi-Trade TP/BE/SL Tracker + Pre-Limit + USD News · 5m) via ${
+    `Scanning ${symbol} (v2.39 Full SMC + TP/BE/SL + Daily 23:30 Summary + USD News · 5m) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );
 
   const state = loadState();
   let changed = false;
+  const dailyReset = ensureDailyStats(state);
+  if (dailyReset.reset) changed = true;
 
   // 0. Check USD High-Impact News Calendar (cached every 6h)
   const newsInfo = await resolveUSDNewsState(state);
@@ -1387,6 +1513,8 @@ async function main() {
     console.log(
       `PAUSED NEW SIGNALS: USD High-Impact News "${newsInfo.blockedEvent.title}" (${newsInfo.blockedEvent.diffMin} min from now).`
     );
+    const sentDailyDuringNews = await maybeSendDailySummary(state, symbol, webhookUrl);
+    if (sentDailyDuringNews) changed = true;
     if (changed) saveState(state);
     return;
   }
@@ -1485,6 +1613,7 @@ async function main() {
       });
 
       if (!alreadySent) state.sentKeys.push(sigKey);
+      state.dailyStats.signals += 1;
       // Add to activeTrades (or pendingLimits if Anti-Chase advised waiting for pullback!)
       if (isChased) {
         state.pendingLimits.push({
@@ -1609,6 +1738,10 @@ async function main() {
       console.log("No approaching Pre-Alert Limit zone within 150-650 pts right now.");
     }
   }
+
+  // 5. Daily Summary Report at 23:30 TH (Mon-Fri) with TP / BE / SL / Net Points / Win Rate!
+  const sentDaily = await maybeSendDailySummary(state, symbol, webhookUrl);
+  if (sentDaily) changed = true;
 
   if (changed) {
     saveState(state);

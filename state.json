@@ -1,12 +1,25 @@
 {
   "sentKeys": [
-    "XAU/USD|BUY|1798219800"
+    "XAU/USD|BUY|1798219800",
+    "XAU/USD|BUY|1798407900"
   ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873"
   ],
   "activeTrades": [],
-  "pendingLimits": [],
+  "pendingLimits": [
+    {
+      "dir": "BUY",
+      "tag": "SMC+Sweep+Fibo618+PA_Engulf",
+      "entry": 3635.55772,
+      "sl": 3630.55772,
+      "tp1": 3640.55772,
+      "beSL": 3636.55772,
+      "tp": 3645.55772,
+      "createdAt": 1798409124,
+      "createdBarTime": 1798408800
+    }
+  ],
   "stats": {
     "tp": 0,
     "be": 0,
@@ -15,7 +28,7 @@
   },
   "dailyStats": {
     "dateTH": "2026-12-28",
-    "signals": 0,
+    "signals": 1,
     "tp": 0,
     "be": 0,
     "sl": 0,
@@ -38,5 +51,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 05:00"
+  "lastUpdatedTH": "28 ธ.ค. 05:05"
 }

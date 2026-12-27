@@ -10,36 +10,21 @@
     "PRE|XAU/USD|SELL|1820|124889",
     "PRE|XAU/USD|SELL|1816|124889"
   ],
-  "activeTrades": [
-    {
-      "id": "LIM|SELL|1798413300|363262",
-      "source": "LIMIT",
-      "tag": "PreLimit+Fibo618",
-      "dir": "SELL",
-      "time": 1798413300,
-      "entry": 3632.61693646,
-      "sl": 3637.61693646,
-      "tp1": 3627.61693646,
-      "beSL": 3631.61693646,
-      "tp": 3622.61693646,
-      "beMoved": true,
-      "warnedBad": false
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "stats": {
     "tp": 0,
-    "be": 3,
+    "be": 4,
     "sl": 1,
-    "netPts": -200
+    "netPts": -100
   },
   "dailyStats": {
     "dateTH": "2026-12-28",
     "signals": 1,
     "tp": 0,
-    "be": 3,
+    "be": 4,
     "sl": 1,
-    "netPts": -200,
+    "netPts": -100,
     "reportSent": false
   },
   "htfCache": {
@@ -58,5 +43,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 06:35"
+  "lastUpdatedTH": "28 ธ.ค. 06:40"
 }

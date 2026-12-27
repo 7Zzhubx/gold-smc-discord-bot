@@ -22,7 +22,7 @@
       "tp1": 3627.61693646,
       "beSL": 3631.61693646,
       "tp": 3622.61693646,
-      "beMoved": false,
+      "beMoved": true,
       "warnedBad": false
     }
   ],
@@ -58,5 +58,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 06:25"
+  "lastUpdatedTH": "28 ธ.ค. 06:35"
 }

@@ -6,23 +6,10 @@
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873",
     "PRE|XAU/USD|BUY|1818|124889",
-    "PRE|XAU/USD|BUY|1817|124889"
+    "PRE|XAU/USD|BUY|1817|124889",
+    "PRE|XAU/USD|SELL|1820|124889"
   ],
   "activeTrades": [
-    {
-      "id": "LIM|BUY|1798408800|363556",
-      "source": "LIMIT",
-      "tag": "SMC+Sweep+Fibo618+PA_Engulf",
-      "dir": "BUY",
-      "time": 1798408800,
-      "entry": 3635.55772,
-      "sl": 3630.55772,
-      "tp1": 3640.55772,
-      "beSL": 3636.55772,
-      "tp": 3645.55772,
-      "beMoved": true,
-      "warnedBad": false
-    },
     {
       "id": "LIM|BUY|1798408800|363694",
       "source": "LIMIT",
@@ -49,21 +36,32 @@
       "tp": 3643.00299,
       "createdAt": 1798412437,
       "createdBarTime": 1798411500
+    },
+    {
+      "dir": "SELL",
+      "tag": "PreLimit+OB",
+      "entry": 3639.66365,
+      "sl": 3644.66365,
+      "tp1": 3634.66365,
+      "beSL": 3638.66365,
+      "tp": 3629.66365,
+      "createdAt": 1798413025,
+      "createdBarTime": 1798412400
     }
   ],
   "stats": {
     "tp": 0,
-    "be": 0,
+    "be": 1,
     "sl": 0,
-    "netPts": 0
+    "netPts": 100
   },
   "dailyStats": {
     "dateTH": "2026-12-28",
     "signals": 1,
     "tp": 0,
-    "be": 0,
+    "be": 1,
     "sl": 0,
-    "netPts": 0,
+    "netPts": 100,
     "reportSent": false
   },
   "htfCache": {
@@ -82,5 +80,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 06:05"
+  "lastUpdatedTH": "28 ธ.ค. 06:10"
 }

@@ -5,36 +5,38 @@
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873"
   ],
-  "activeTrade": {
-    "dir": "BUY",
-    "time": 1798219800,
-    "entry": 3639.80642,
-    "sl": 3634.80642,
-    "tp1": 3644.80642,
-    "beSL": 3640.80642,
-    "tp": 3649.80642,
-    "beMoved": false,
-    "warnedBad": false
+  "activeTrades": [],
+  "pendingLimits": [],
+  "stats": {
+    "tp": 0,
+    "be": 0,
+    "sl": 0,
+    "netPts": 0
+  },
+  "dailyStats": {
+    "dateTH": "2026-12-28",
+    "signals": 0,
+    "tp": 0,
+    "be": 0,
+    "sl": 0,
+    "netPts": 0,
+    "reportSent": false
   },
   "htfCache": {
     "symbol": "XAU/USD",
-    "biasH1": 1,
-    "h1Bucket": 499505,
+    "biasH1": -1,
+    "h1Bucket": 499558,
     "biasH4": -1,
-    "h4Bucket": 124876
+    "h4Bucket": 124889
   },
   "newsCache": {
-    "bucket": 83250,
+    "bucket": 83259,
     "events": [
       {
-        "title": "Core PCE Price Index m/m",
-        "timeSec": 1798032600
-      },
-      {
-        "title": "Final GDP q/q",
-        "timeSec": 1798032600
+        "title": "FOMC Meeting Minutes",
+        "timeSec": 1798657200
       }
     ]
   },
-  "lastUpdatedTH": "26 ธ.ค. 00:57"
+  "lastUpdatedTH": "28 ธ.ค. 05:00"
 }

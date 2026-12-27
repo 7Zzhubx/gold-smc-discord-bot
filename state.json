@@ -5,7 +5,8 @@
   ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873",
-    "PRE|XAU/USD|BUY|1818|124889"
+    "PRE|XAU/USD|BUY|1818|124889",
+    "PRE|XAU/USD|BUY|1817|124889"
   ],
   "activeTrades": [
     {
@@ -37,7 +38,19 @@
       "warnedBad": false
     }
   ],
-  "pendingLimits": [],
+  "pendingLimits": [
+    {
+      "dir": "BUY",
+      "tag": "PreLimit+OB",
+      "entry": 3633.00299,
+      "sl": 3628.00299,
+      "tp1": 3638.00299,
+      "beSL": 3634.00299,
+      "tp": 3643.00299,
+      "createdAt": 1798412437,
+      "createdBarTime": 1798411500
+    }
+  ],
   "stats": {
     "tp": 0,
     "be": 0,
@@ -56,7 +69,7 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499558,
+    "h1Bucket": 499559,
     "biasH4": -1,
     "h4Bucket": 124889
   },
@@ -69,5 +82,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 05:15"
+  "lastUpdatedTH": "28 ธ.ค. 06:00"
 }

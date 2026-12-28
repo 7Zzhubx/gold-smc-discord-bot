@@ -27,44 +27,28 @@
     "PRE|XAU/USD|SELL|1798|124894",
     "PRE|XAU/USD|SELL|1797|124894"
   ],
-  "activeTrades": [
-    {
-      "id": "XAU/USD|SELL|1798485300",
-      "seq": 21,
-      "source": "SIGNAL",
-      "tag": "SMC+Sweep+FVG+Fibo618",
-      "dir": "SELL",
-      "time": 1798485300,
-      "entry": 3589.12672,
-      "sl": 3594.12672,
-      "tp1": 3584.12672,
-      "beSL": 3588.12672,
-      "tp": 3579.12672,
-      "beMoved": false,
-      "warnedBad": false
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "tradeSeq": 21,
   "lastClosed": {
     "dir": "SELL",
-    "entry": 3590.88476,
-    "closedAt": 1798482322,
-    "outcome": "TP1_BE"
+    "entry": 3589.12672,
+    "closedAt": 1798491931,
+    "outcome": "SL"
   },
   "stats": {
     "tp": 2,
     "be": 11,
-    "sl": 4,
-    "netPts": 1100
+    "sl": 5,
+    "netPts": 600
   },
   "dailyStats": {
     "dateTH": "2026-12-29",
     "signals": 2,
     "tp": 0,
     "be": 1,
-    "sl": 0,
-    "netPts": 100,
+    "sl": 1,
+    "netPts": -400,
     "reportSent": false
   },
   "htfCache": {
@@ -83,5 +67,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "29 ธ.ค. 04:00"
+  "lastUpdatedTH": "29 ธ.ค. 04:05"
 }

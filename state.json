@@ -1,7 +1,8 @@
 {
   "sentKeys": [
     "XAU/USD|BUY|1798219800",
-    "XAU/USD|BUY|1798407900"
+    "XAU/USD|BUY|1798407900",
+    "XAU/USD|SELL|1798420500"
   ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873",
@@ -12,7 +13,19 @@
     "PRE|XAU/USD|SELL|1816|124890"
   ],
   "activeTrades": [],
-  "pendingLimits": [],
+  "pendingLimits": [
+    {
+      "dir": "SELL",
+      "tag": "SMC+CHoCH+Sweep+OB+FVG+Fibo618+PA_Engulf",
+      "entry": 3625.32462,
+      "sl": 3630.32462,
+      "tp1": 3620.32462,
+      "beSL": 3624.32462,
+      "tp": 3615.32462,
+      "createdAt": 1798421728,
+      "createdBarTime": 1798421400
+    }
+  ],
   "stats": {
     "tp": 1,
     "be": 4,
@@ -21,7 +34,7 @@
   },
   "dailyStats": {
     "dateTH": "2026-12-28",
-    "signals": 1,
+    "signals": 2,
     "tp": 1,
     "be": 4,
     "sl": 1,
@@ -44,5 +57,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 08:00"
+  "lastUpdatedTH": "28 ธ.ค. 08:35"
 }

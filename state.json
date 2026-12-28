@@ -34,19 +34,7 @@
       "warnedBad": false
     }
   ],
-  "pendingLimits": [
-    {
-      "dir": "SELL",
-      "tag": "PreLimit+FVG",
-      "entry": 3620.84735,
-      "sl": 3625.84735,
-      "tp1": 3615.84735,
-      "beSL": 3619.84735,
-      "tp": 3610.84735,
-      "createdAt": 1798434034,
-      "createdBarTime": 1798433100
-    }
-  ],
+  "pendingLimits": [],
   "stats": {
     "tp": 1,
     "be": 7,
@@ -65,7 +53,7 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499570,
+    "h1Bucket": 499571,
     "biasH4": -1,
     "h4Bucket": 124892
   },
@@ -78,5 +66,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 17:45"
+  "lastUpdatedTH": "28 ธ.ค. 18:00"
 }

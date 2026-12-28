@@ -12,36 +12,21 @@
     "PRE|XAU/USD|SELL|1816|124889",
     "PRE|XAU/USD|SELL|1816|124890"
   ],
-  "activeTrades": [
-    {
-      "id": "LIM|SELL|1798421400|362532",
-      "source": "LIMIT",
-      "tag": "SMC+CHoCH+Sweep+OB+FVG+Fibo618+PA_Engulf",
-      "dir": "SELL",
-      "time": 1798421400,
-      "entry": 3625.32462,
-      "sl": 3630.32462,
-      "tp1": 3620.32462,
-      "beSL": 3624.32462,
-      "tp": 3615.32462,
-      "beMoved": true,
-      "warnedBad": false
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "stats": {
     "tp": 1,
-    "be": 4,
+    "be": 5,
     "sl": 1,
-    "netPts": 900
+    "netPts": 1000
   },
   "dailyStats": {
     "dateTH": "2026-12-28",
     "signals": 2,
     "tp": 1,
-    "be": 4,
+    "be": 5,
     "sl": 1,
-    "netPts": 900,
+    "netPts": 1000,
     "reportSent": false
   },
   "htfCache": {
@@ -60,5 +45,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 08:40"
+  "lastUpdatedTH": "28 ธ.ค. 08:45"
 }

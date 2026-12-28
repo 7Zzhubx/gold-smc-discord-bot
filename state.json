@@ -47,7 +47,7 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499566,
+    "h1Bucket": 499567,
     "biasH4": -1,
     "h4Bucket": 124891
   },
@@ -60,5 +60,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 13:00"
+  "lastUpdatedTH": "28 ธ.ค. 14:00"
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.39 — 24/7 Cloud Discord Signal Bot (Full SMC + TP/BE/SL + Daily 23:30 Summary)
+// SMC + Fibo v2.40 — 24/7 Cloud Discord Signal Bot (Clean 1-Trade-at-a-Time + Numbered Tracking)
 // Zero npm dependencies! Runs every 5 minutes via cron-job.org -> GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
@@ -10,9 +10,9 @@
 //  - Detects Custom Fibonacci Enter Zone (61.8% - 70.0%) + 3-Pattern PA
 //  - Pre-Alert Pending Limit notifications (150-650 pts BEFORE price reaches zone!)
 //  - Anti-Chase Guard (warns NOT to chase if live price already ran >200 pts past Entry!)
-//  - Multi-Trade Chronological TP / BE (+500->+100) / SL Tracker + Limit Auto-Fill + Scoreboard
-//  - NEW v2.39: Expire stale holiday/weekend trades (>18h) BEFORE TP/SL check + Daily 23:30 TH Summary & Win Rate!
-//  - Auto USD High-Impact News Filter (ForexFactory calendar cached every 6h -> pauses ±30 min)
+//  - NEW v2.40: Strict 1-Trade-at-a-Time lock (ZERO duplicate/overlapping orders!), clear [ไม้ #N] labels,
+//               no historical pre-alert wick false-fills, 20-min same-zone cooldown after close!
+//  - Daily 23:30 TH Summary & Win Rate + Auto USD High-Impact News Filter (±30 min)
 //
 // Quota Math (Twelve Data Free Tier = 800 calls/day):
 //  - M15 fetch every 5 min:   288 calls/day
@@ -67,8 +67,10 @@ function loadState() {
       return {
         sentKeys: Array.isArray(raw.sentKeys) ? raw.sentKeys.slice(-80) : [],
         sentPreKeys: Array.isArray(raw.sentPreKeys) ? raw.sentPreKeys.slice(-60) : [],
-        activeTrades: activeTrades.slice(-5),
-        pendingLimits: Array.isArray(raw.pendingLimits) ? raw.pendingLimits.slice(-3) : [],
+        activeTrades: activeTrades.slice(-1), // v2.40: Clean 1 active trade at a time!
+        pendingLimits: Array.isArray(raw.pendingLimits) ? raw.pendingLimits.slice(-1) : [],
+        tradeSeq: Number(raw.tradeSeq) || (stats.tp + stats.be + stats.sl),
+        lastClosed: raw.lastClosed || null,
         stats,
         dailyStats,
         htfCache: raw.htfCache || null,
@@ -84,6 +86,8 @@ function loadState() {
     sentPreKeys: [],
     activeTrades: [],
     pendingLimits: [],
+    tradeSeq: 0,
+    lastClosed: null,
     stats: { tp: 0, be: 0, sl: 0, netPts: 0 },
     dailyStats: null,
     htfCache: null,
@@ -96,8 +100,10 @@ function saveState(st) {
   const payload = {
     sentKeys: (st.sentKeys || []).slice(-80),
     sentPreKeys: (st.sentPreKeys || []).slice(-60),
-    activeTrades: (st.activeTrades || []).slice(-5),
-    pendingLimits: (st.pendingLimits || []).slice(-3),
+    activeTrades: (st.activeTrades || []).slice(-1),
+    pendingLimits: (st.pendingLimits || []).slice(-1),
+    tradeSeq: Number(st.tradeSeq) || 0,
+    lastClosed: st.lastClosed || null,
     stats: st.stats || { tp: 0, be: 0, sl: 0, netPts: 0 },
     dailyStats: st.dailyStats || null,
     htfCache: st.htfCache || null,
@@ -1071,17 +1077,17 @@ async function sendTestAlert(webhookUrl, symbol, useTD) {
     username: "SMC 24/7 Cloud Bot",
     embeds: [
       {
-        title: `✅ อัปเกรด Full SMC v2.39 (สรุปยอดรายวัน 23:30 น. + วินเรท) สำเร็จ! · ${symbol}`,
+        title: `✅ อัปเกรด Full SMC v2.40 (แก้ไม้ซ้อน 100% + เลขไม้ชัดเจน!) · ${symbol}`,
         description: [
-          "บอทคลาวด์ **SMC v2.39** พร้อมใช้งานเต็มระบบแล้วครับ!",
+          "บอทคลาวด์ **SMC v2.40** แก้ปัญหาออเดอร์ซ้อนและแจ้งเตือนงงเรียบร้อยแล้วครับ!",
           "",
-          "• **📊 สรุปยอดรายวันอัตโนมัติ (ทุกคืน `23:30 น.` จันทร์–ศุกร์)**: สรุปครบว่าวันนี้ได้กี่ **TP**, กี่ **กันทุน**, กี่ **SL**, **รวมกี่จุด**, และ **Win Rate (%)** พร้อมยอดสะสมทั้งหมด!",
-          "• **🧹 ตัดไม้ค้างข้ามวันหยุดอัตโนมัติ**: ไม้ที่เกิน 18 ชม. (เช่น ไม้ค้างวันหยุดคริสต์มาส) จะหมดอายุก่อนเช็ก TP/SL ป้องกันแจ้งเตือนเพี้ยนเช้าวันจันทร์",
-          "• **🎯 ติดตามผล TP / กันทุน / SL ครบทุกไม้ (สูงสุด 5 ไม้ + Limit ล่วงหน้า)**",
-          "• **SMC ครบ 5 เสา + กรองข่าวแดง USD + รันตรงเวลาทุก 5 นาที**",
+          "• **🔒 กฎเหล็กทีละ 1 ไม้ (ไม่ซ้อนเด็ดขาด!)**: ขณะมีไม้เปิดวิ่งอยู่ จะ **ไม่ส่งซิกใหม่และไม่ส่ง Limit ซ้ำ** จนกว่าไม้ปัจจุบันจะจบ (`TP / กันทุน / SL`) แล้วค่อยหาไม้ถัดไป",
+          "• **🏷️ ใส่เลขไม้ทุกข้อความ (`[ไม้ #1]`, `[ไม้ #2]`)**: อ่านปุ๊บรู้ทันทีว่ากำลังตามไม้ไหน เข้าตรงไหน กันทุนตรงไหน ปิดแล้วหรือยัง",
+          "• **🛡️ แก้บั๊ก Limit ติดจากไส้เก่า & เว้นระยะ 20 นาที**: ไม่ยิงโซนเดิมซ้ำติดๆ กันหลังเพิ่งปิดไม้ + สถิติ Win Rate นับตรงเป๊ะ 1 ไม้ = 1 ครั้ง",
+          "• **📊 สรุปยอดรายวัน 23:30 น. + กรองข่าวแดง USD + รันตรงเวลาทุก 5 นาที**",
         ].join("\n"),
         color: 0xf5c542,
-        footer: { text: `SMC v2.39 Daily Summary + TP/SL Tracker (5m) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+        footer: { text: `SMC v2.40 Clean Single-Trade Tracker (5m) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
       },
     ],
   });
@@ -1158,28 +1164,40 @@ function formatScoreboard(stats) {
 }
 
 // =========================================================================
-// Track Pending Limits (auto-promote to Active Trade when price touches Entry!)
+// Track Pending Limit (1 clean Limit max; NEVER triggers on pre-existing wick!)
 // =========================================================================
 async function checkPendingLimits(state, m15, symbol, webhookUrl) {
   if (!Array.isArray(state.pendingLimits) || !state.pendingLimits.length) return false;
 
+  // If an active trade is already open, clear any stale pending limit so we NEVER double-enter!
+  if (state.activeTrades.length > 0) {
+    state.pendingLimits = [];
+    return true;
+  }
+
   const nowSec = Math.floor(Date.now() / 1000);
+  const liveBar = m15[m15.length - 1];
+  const livePrice = liveBar ? liveBar.close : m15[m15.length - 2].close;
   const remaining = [];
   let changed = false;
 
   for (const pl of state.pendingLimits) {
-    // Expire unfilled pending limits after 6 hours
-    if (nowSec - (pl.createdAt || pl.time || 0) > 6 * 3600) {
+    // Expire unfilled pending limit after 4 hours (or if price already ran >1,000 pts past TP without filling!)
+    const isBuy = pl.dir === "BUY";
+    const missedTP = isBuy ? livePrice >= pl.tp : livePrice <= pl.tp;
+    if (nowSec - (pl.createdAt || pl.time || 0) > 4 * 3600 || missedTP) {
+      console.log(`EXPIRED UNFILLED LIMIT [แผน #${pl.seq || "?"}]: ${pl.dir} @ ${fmt(pl.entry, symbol)}`);
       changed = true;
       continue;
     }
 
-    const isBuy = pl.dir === "BUY";
-    const barsSince = m15.filter((b) => b.time >= (pl.createdBarTime || pl.time || 0));
+    // ONLY inspect bars STRICTLY AFTER createdBarTime (prevents false fill from older wick!),
+    // OR check livePrice on the current forming bar!
+    const createdBar = pl.createdBarTime || pl.time || 0;
+    const newerBars = m15.filter((b) => b.time > createdBar);
     let filledBar = null;
 
-    for (const bar of barsSince) {
-      // BUY LIMIT triggers when price drops <= entry; SELL LIMIT triggers when price rises >= entry
+    for (const bar of newerBars) {
       const touched = isBuy ? bar.low <= pl.entry : bar.high >= pl.entry;
       if (touched) {
         filledBar = bar;
@@ -1187,14 +1205,23 @@ async function checkPendingLimits(state, m15, symbol, webhookUrl) {
       }
     }
 
+    if (!filledBar && liveBar && liveBar.time === createdBar) {
+      const liveTouched = isBuy ? livePrice <= pl.entry : livePrice >= pl.entry;
+      if (liveTouched) filledBar = liveBar;
+    }
+
     if (filledBar) {
       changed = true;
+      const seq = pl.seq || ++state.tradeSeq;
       const newTrade = {
         id: `LIM|${pl.dir}|${filledBar.time}|${Math.round(pl.entry * 100)}`,
+        seq,
         source: "LIMIT",
         tag: pl.tag || "SMC+PreLimit",
         dir: pl.dir,
         time: filledBar.time,
+        filledAtSec: nowSec,
+        justFilled: true, // Prevents same-second fake SL/BE on the fill candle's prior wick!
         entry: pl.entry,
         sl: pl.sl,
         tp1: pl.tp1,
@@ -1203,36 +1230,38 @@ async function checkPendingLimits(state, m15, symbol, webhookUrl) {
         beMoved: false,
         warnedBad: false,
       };
-      state.activeTrades.push(newTrade);
+      state.activeTrades = [newTrade]; // Strictly 1 clean active trade!
+      state.pendingLimits = [];
 
       await sendDiscord(webhookUrl, {
         username: "SMC 24/7 Cloud Bot",
         embeds: [
           {
-            title: `✅ ออเดอร์ ${isBuy ? "BUY LIMIT" : "SELL LIMIT"} ติดแล้ว! · ${symbol}`,
+            title: `✅ [ไม้ #${seq}] ออเดอร์ ${isBuy ? "BUY LIMIT" : "SELL LIMIT"} ติดแล้ว! · ${symbol}`,
             description: [
-              `ราคาวิ่งมาแตะจุดตั้ง Limit **${fmt(pl.entry, symbol)}** เรียบร้อยครับ!`,
-              `• **SL (-500 จุด)**: **${fmt(pl.sl, symbol)}** | **TP (+1,000 จุด)**: **${fmt(pl.tp, symbol)}**`,
-              `• **แผนกันทุน**: ถึง **${fmt(pl.tp1, symbol)} (+500 จุด)** → เลื่อน SL กันทุน **+100 จุด** ที่ **${fmt(pl.beSL, symbol)}**`,
-              "*(บอทเริ่มติดตามผล TP / กันทุน / SL ให้ไม้นี้อัตโนมัติแล้วครับ)*",
+              `ราคาลง/ขึ้นมาแตะจุด Limit **${fmt(pl.entry, symbol)}** เรียบร้อยครับ *(ราคาล่าสุด ${fmt(livePrice, symbol)})*`,
+              `• **SL (-500 จุด)**: \`${fmt(pl.sl, symbol)}\` | **TP (+1,000 จุด)**: \`${fmt(pl.tp, symbol)}\``,
+              `• **แผนกันทุน**: บวกถึง \`${fmt(pl.tp1, symbol)}\` (+500 จุด) → เลื่อน SL กันทุน \`+100 จุด\` ที่ \`${fmt(pl.beSL, symbol)}\``,
+              `*(บอทกำลังตาม **ไม้ #${seq}** ให้อยู่นะครับ — จะไม่ส่งไม้ใหม่ซ้อนจนกว่าไม้นี้จะจบ)*`,
             ].join("\n"),
             color: isBuy ? 0x26a69a : 0xef5350,
-            footer: { text: `SMC v2.38 Limit Fill Alert • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.40 Limit Fill • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
-      console.log(`LIMIT FILLED -> PROMOTED TO ACTIVE TRADE: ${newTrade.id}`);
+      console.log(`LIMIT FILLED -> ACTIVE [ไม้ #${seq}]: ${newTrade.id}`);
+      return true;
     } else {
       remaining.push(pl);
     }
   }
 
-  state.pendingLimits = remaining;
+  state.pendingLimits = remaining.slice(-1);
   return changed;
 }
 
 // =========================================================================
-// Track ALL Active Trades Chronologically Bar-by-Bar (BE +500->+100 / Smart Exit / TP / SL)
+// Track Active Trade Chronologically Bar-by-Bar (Clean [ไม้ #N] Updates!)
 // =========================================================================
 async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUrl) {
   if (!Array.isArray(state.activeTrades) || !state.activeTrades.length) return false;
@@ -1258,11 +1287,24 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
       continue;
     }
 
-    const isBuy = tr.dir === "BUY";
-    // Inspect candles strictly after entry candle (or starting at fill bar for LIMIT trades)
-    const barsSince = m15.filter((b) => (tr.source === "LIMIT" ? b.time >= tr.time : b.time > tr.time));
+    // If a LIMIT order JUST filled in this exact run, wait until the next 5-min check before evaluating TP/SL
+    if (tr.justFilled) {
+      delete tr.justFilled;
+      changed = true;
+      stillOpen.push(tr);
+      continue;
+    }
 
-    if (!barsSince.length) {
+    const isBuy = tr.dir === "BUY";
+    // Inspect candles strictly after entry candle (or strictly after fill bar for LIMIT trades, plus livePrice!)
+    const barsSince = m15.filter((b) => b.time > tr.time);
+    const evalBars = [...barsSince];
+    if (!evalBars.length && liveBar && liveBar.time === tr.time) {
+      // On the fill/entry M15 bar itself (next 5-min run), check current livePrice cleanly (not older wick!)
+      evalBars.push({ time: liveBar.time, open: latestPrice, high: latestPrice, low: latestPrice, close: latestPrice });
+    }
+
+    if (!evalBars.length) {
       stillOpen.push(tr);
       continue;
     }
@@ -1271,14 +1313,12 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
     let hitPrice = latestPrice;
     let beTriggeredNow = false;
 
-    // Walk chronologically candle-by-candle so SL vs TP ordering is 100% accurate!
-    for (const bar of barsSince) {
+    for (const bar of evalBars) {
       const activeSL = tr.beMoved ? tr.beSL : tr.sl;
       const barHitSL = isBuy ? bar.low <= activeSL : bar.high >= activeSL;
       const barHitTP = isBuy ? bar.high >= tr.tp : bar.low <= tr.tp;
       const barHitBE = isBuy ? bar.high >= tr.tp1 : bar.low <= tr.tp1;
 
-      // Conservative order when both happen on the exact same candle:
       if (!tr.beMoved && barHitSL) {
         outcome = "SL";
         hitPrice = activeSL;
@@ -1293,7 +1333,6 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
         tr.beMoved = true;
         beTriggeredNow = true;
         changed = true;
-        // Continue scanning subsequent bars with SL now locked at tr.beSL (+100 pts)!
         continue;
       }
       if (tr.beMoved && barHitSL) {
@@ -1303,7 +1342,8 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
       }
     }
 
-    const tradeLabel = `${tr.dir} @ ${fmt(tr.entry, symbol)}${tr.tag ? ` (\`${tr.tag}\`)` : ""}`;
+    const seqTag = tr.seq ? `[ไม้ #${tr.seq}] ` : "";
+    const tradeLabel = `${tr.dir} @ ${fmt(tr.entry, symbol)}`;
 
     // 1. Trade Closed: HIT TP (+1,000 pts)
     if (outcome === "TP") {
@@ -1311,23 +1351,25 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
       state.stats.netPts += 1000;
       state.dailyStats.tp += 1;
       state.dailyStats.netPts += 1000;
+      state.lastClosed = { dir: tr.dir, entry: tr.entry, closedAt: nowSec, outcome: "TP" };
       changed = true;
       await sendDiscord(webhookUrl, {
         username: "SMC 24/7 Cloud Bot",
         embeds: [
           {
-            title: `🎯 HIT TP! (+1,000 จุด / +$10.00) · ${symbol} (${tr.dir})`,
+            title: `🎯 ${seqTag}ปิดกำไร HIT TP! (+1,000 จุด) · ${symbol}`,
             description: [
-              `ออเดอร์ **${tradeLabel}** ชนเป้า **TP ${fmt(tr.tp, symbol)} (+1,000 จุด)** เรียบร้อยแล้วครับ! 🎉`,
+              `ออเดอร์ **${tradeLabel}** ชนเป้า **TP \`${fmt(tr.tp, symbol)}\` (+1,000 จุด / +$10)** เรียบร้อยแล้วครับ! 🎉`,
               "",
               formatScoreboard(state.stats),
+              "*(ปิดไม้เรียบร้อย — พร้อมหาจังหวะไม้ต่อไปแล้วครับ)*",
             ].join("\n"),
             color: 0x22c55e,
-            footer: { text: `SMC v2.39 TP/SL Tracker • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.40 Trade Closed • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
-      console.log(`TRADE CLOSED [TP +1000]: ${tradeLabel}`);
+      console.log(`TRADE CLOSED [TP +1000]: ${seqTag}${tradeLabel}`);
       continue;
     }
 
@@ -1337,23 +1379,25 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
       state.stats.netPts += 100;
       state.dailyStats.be += 1;
       state.dailyStats.netPts += 100;
+      state.lastClosed = { dir: tr.dir, entry: tr.entry, closedAt: nowSec, outcome: "BE_SL" };
       changed = true;
       await sendDiscord(webhookUrl, {
         username: "SMC 24/7 Cloud Bot",
         embeds: [
           {
-            title: `✅ ชน SL กันทุน (+100 จุด / +$1.00) · ${symbol} (${tr.dir})`,
+            title: `✅ ${seqTag}ปิดกันทุน (+100 จุด — ไม่ขาดทุน!) · ${symbol}`,
             description: [
-              `ออเดอร์ **${tradeLabel}** ย้อนกลับมาชนจุดกันทุน **${fmt(tr.beSL, symbol)} (+100 จุด)** ปิดบวกปลอดภัยไม่ขาดทุนครับ!`,
+              `ออเดอร์ **${tradeLabel}** (เคยบวกเกิน +500 จุดแล้ว) ย้อนมาชนจุดกันทุน **\`${fmt(tr.beSL, symbol)}\` (+100 จุด)** ปิดบวกปลอดภัยครับ`,
               "",
               formatScoreboard(state.stats),
+              "*(ปิดไม้เรียบร้อย — พร้อมหาจังหวะไม้ต่อไปแล้วครับ)*",
             ].join("\n"),
             color: 0x14b8a6,
-            footer: { text: `SMC v2.39 TP/SL Tracker • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.40 Trade Closed • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
-      console.log(`TRADE CLOSED [BE_SL +100]: ${tradeLabel}`);
+      console.log(`TRADE CLOSED [BE_SL +100]: ${seqTag}${tradeLabel}`);
       continue;
     }
 
@@ -1363,23 +1407,25 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
       state.stats.netPts -= 500;
       state.dailyStats.sl += 1;
       state.dailyStats.netPts -= 500;
+      state.lastClosed = { dir: tr.dir, entry: tr.entry, closedAt: nowSec, outcome: "SL" };
       changed = true;
       await sendDiscord(webhookUrl, {
         username: "SMC 24/7 Cloud Bot",
         embeds: [
           {
-            title: `🛑 ชน SL (-500 จุด / -$5.00) · ${symbol} (${tr.dir})`,
+            title: `🛑 ${seqTag}ปิดขาดทุน SL (-500 จุด) · ${symbol}`,
             description: [
-              `ออเดอร์ **${tradeLabel}** ชน Stop Loss **${fmt(hitPrice, symbol)} (-500 จุด)** รอจังหวะโครงสร้างรอบใหม่ครับ`,
+              `ออเดอร์ **${tradeLabel}** ชน Stop Loss **\`${fmt(hitPrice, symbol)}\` (-500 จุด / -$5)**`,
               "",
               formatScoreboard(state.stats),
+              "*(ปิดไม้เรียบร้อย — รอโครงสร้างสวยรอบต่อไปครับ)*",
             ].join("\n"),
             color: 0xef4444,
-            footer: { text: `SMC v2.39 TP/SL Tracker • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.40 Trade Closed • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
-      console.log(`TRADE CLOSED [SL -500]: ${tradeLabel}`);
+      console.log(`TRADE CLOSED [SL -500]: ${seqTag}${tradeLabel}`);
       continue;
     }
 
@@ -1391,16 +1437,16 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
         username: "SMC 24/7 Cloud Bot",
         embeds: [
           {
-            title: `🛡️ กำไรทะลุ +500 จุดแล้ว! · ${symbol} (${tr.dir})`,
+            title: `🛡️ ${seqTag}บวกทะลุ +500 จุดแล้ว! เลื่อนกันทุนได้เลย · ${symbol}`,
             description: [
-              `ออเดอร์ **${tradeLabel}** วิ่งถึงเป้ากันทุน **${fmt(tr.tp1, symbol)} (+500 จุด)** แล้ว (ราคาล่าสุด: **${fmt(latestPrice, symbol)}**)`,
-              `✅ **แนะนำ**: เลื่อน SL มากันทุน **+100 จุด** ที่ราคา **${fmt(tr.beSL, symbol)}**`,
+              `ออเดอร์ **${tradeLabel}** วิ่งถึงเป้า **\`${fmt(tr.tp1, symbol)}\` (+500 จุด)** แล้ว *(ราคาล่าสุด \`${fmt(latestPrice, symbol)}\`)*`,
+              `✅ **ทำตอนนี้**: เลื่อน SL มากันทุน **+100 จุด** ที่ **\`${fmt(tr.beSL, symbol)}\`**`,
               badNow
-                ? "⚠️ **เตือนทรงกราฟ**: แท่ง M15 ล่าสุดเริ่มมีแรงสวนกลับ — **พิจารณาปิดเก็บกำไร +500 จุดตอนนี้ได้เลยครับ!**"
-                : `📈 **ทรงกราฟยังดี**: ถือรันต่อด้วย SL กันทุน \`+100 จุด\` ลุ้น TP **+1,000 จุด** ที่ **${fmt(tr.tp, symbol)}**`,
+                ? "⚠️ **เตือนทรงกราฟ**: แท่ง M15 ล่าสุดเริ่มมีแรงสวนกลับ — **ปิดเก็บกำไร +500 จุดตอนนี้ได้เลยครับ!**"
+                : `📈 **ทรงกราฟยังดี**: ถือรันต่อด้วย SL กันทุน \`${fmt(tr.beSL, symbol)}\` ลุ้น TP **+1,000 จุด** ที่ **\`${fmt(tr.tp, symbol)}\`**`,
             ].join("\n"),
             color: badNow ? 0xf59e0b : 0x38bdf8,
-            footer: { text: `SMC v2.38 TP/SL Tracker • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.40 Breakeven Alert • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
@@ -1418,24 +1464,23 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
           username: "SMC 24/7 Cloud Bot",
           embeds: [
             {
-              title: `⚠️ แนวโน้มเริ่มไม่ดี (บวกอยู่ +${Math.round(liveProfitPts)} จุด) · ${symbol}`,
+              title: `⚠️ ${seqTag}แนวโน้มเริ่มไม่ดี (บวกอยู่ +${Math.round(liveProfitPts)} จุด) · ${symbol}`,
               description: [
-                `ออเดอร์ **${tradeLabel}** (ราคาล่าสุด **${fmt(latestPrice, symbol)}**)`,
-                `แท่ง M15 ล่าสุดเกิดสัญญาณกลับตัว/แรงตก — **แนะนำปิดทำกำไรตอนนี้เลย** หรือปล่อยให้ชนกันทุน +100 จุดที่ **${fmt(tr.beSL, symbol)}**`,
+                `ออเดอร์ **${tradeLabel}** *(ราคาล่าสุด \`${fmt(latestPrice, symbol)}\`)*`,
+                `แท่ง M15 ล่าสุดเกิดแรงสวนกลับ — **แนะนำปิดทำกำไรตอนนี้เลย** หรือปล่อยให้ชนกันทุน +100 จุดที่ **\`${fmt(tr.beSL, symbol)}\`**`,
               ].join("\n"),
               color: 0xf59e0b,
-              footer: { text: `SMC v2.38 TP/SL Tracker • เวลาไทย ${formatTHTime(nowSec)}` },
+              footer: { text: `SMC v2.40 Smart Exit Warning • เวลาไทย ${formatTHTime(nowSec)}` },
             },
           ],
         });
       }
     }
 
-    // Still open (expiry already checked above!)
     stillOpen.push(tr);
   }
 
-  state.activeTrades = stillOpen;
+  state.activeTrades = stillOpen.slice(-1);
   return changed;
 }
 
@@ -1455,7 +1500,7 @@ async function main() {
   }
 
   if (MODE === "test") {
-    console.log(`Sending v2.39 Daily Summary + TP/SL Tracker test Discord alert for ${symbol}...`);
+    console.log(`Sending v2.40 Clean Single-Trade Tracker test Discord alert for ${symbol}...`);
     await sendTestAlert(webhookUrl, symbol, useTD);
     console.log("Test alert sent successfully!");
     return;
@@ -1468,7 +1513,7 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.39 Full SMC + TP/BE/SL + Daily 23:30 Summary + USD News · 5m) via ${
+    `Scanning ${symbol} (v2.40 Clean 1-Trade + Numbered Tracking + Daily 23:30 + USD News · 5m) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );
@@ -1519,7 +1564,8 @@ async function main() {
     return;
   }
 
-  // 3. Scan for new Full SMC signals on M15 (with Anti-Chase Guard!)
+  // 3. Scan for new Full SMC signals on M15 — STRICTLY 1 ACTIVE TRADE AT A TIME (zero duplicate overlap!)
+  const nowSec = Math.floor(Date.now() / 1000);
   const signals = scanSignals(m15, ema20, ema50, rsi, atr, { symbol, biasH4, biasH1 });
   const latestSig = signals.length ? signals[signals.length - 1] : null;
   const lastClosedIdx = m15.length - 2;
@@ -1530,23 +1576,33 @@ async function main() {
   console.log(
     `Latest M15 close: ${fmt(m15[lastClosedIdx].close, symbol)} | Live: ${fmt(livePrice, symbol)} | H4: ${biasLabel(
       biasH4
-    )} | H1: ${biasLabel(biasH1)} | USD Red News (wk): ${newsInfo.totalRedEvents} | SMC Signals: ${signals.length}${
-      latestSig ? ` (latest: ${latestSig.tag})` : ""
-    }`
+    )} | H1: ${biasLabel(biasH1)} | Active: ${state.activeTrades.length} | Pending: ${
+      state.pendingLimits.length
+    } | SMC Signals: ${signals.length}${latestSig ? ` (latest: ${latestSig.tag})` : ""}`
   );
 
-  if (latestSig) {
+  // Only open a new entry signal if NO active trade is currently running!
+  if (latestSig && (state.activeTrades.length === 0 || FORCE_SEND)) {
     const sigKey = `${symbol}|${latestSig.dir}|${latestSig.time}`;
     const isFresh = latestSig.index >= lastClosedIdx - 1;
     const passOB = !strictOB || (latestSig.smc && latestSig.smc.hasOB);
     const alreadySent = state.sentKeys.includes(sigKey);
 
-    if ((isFresh || FORCE_SEND) && passOB && (!alreadySent || FORCE_SEND)) {
+    // Prevent immediate re-entry within 20 min at almost the exact same price (±250 pts) after closing a trade
+    const tooCloseToLastClosed =
+      state.lastClosed &&
+      nowSec - state.lastClosed.closedAt < 20 * 60 &&
+      state.lastClosed.dir === latestSig.dir &&
+      Math.abs(latestSig.entry - state.lastClosed.entry) / ptUnit < 250;
+
+    if ((isFresh || FORCE_SEND) && passOB && (!alreadySent || FORCE_SEND) && (!tooCloseToLastClosed || FORCE_SEND)) {
       const isBuy = latestSig.dir === "BUY";
       const score = latestSig.smc ? latestSig.smc.score : 1;
       const slipPts = Math.round(((isBuy ? livePrice - latestSig.entry : latestSig.entry - livePrice)) / ptUnit);
       const isChased = slipPts > 200; // Ran >200 pts ($2.00) away from Entry!
 
+      // Reuse seq if upgrading a matching pending limit, otherwise allocate next clean trade number
+      const seq = ++state.tradeSeq;
       const gradeBadge =
         latestSig.htfAligned && score >= 3
           ? "🔥 S+ เต็มระบบ SMC+เทรนด์ใหญ่"
@@ -1557,8 +1613,8 @@ async function main() {
           : "⚡ เทรดสั้น M15";
 
       const title = isChased
-        ? `⚠️ ${latestSig.dir} SIGNAL (วิ่งหนีแล้ว +${slipPts} จุด — ห้ามไล่!) · ${symbol}`
-        : `${isBuy ? "🟢 ▲ BUY SIGNAL" : "🔴 ▼ SELL SIGNAL"} · ${symbol} (M15) ${gradeBadge}`;
+        ? `⚠️ [แผน #${seq}] ${latestSig.dir} วิ่งหนีแล้ว (+${slipPts} จุด — ห้ามไล่!) · ${symbol}`
+        : `${isBuy ? "🟢" : "🔴"} [ไม้ #${seq}] ${isBuy ? "▲ BUY SIGNAL" : "▼ SELL SIGNAL"} · ${symbol} (${gradeBadge})`;
 
       const fields = [
         { name: "Setup", value: `\`${latestSig.tag}\` · ${gradeBadge}`, inline: false },
@@ -1607,62 +1663,83 @@ async function main() {
             title,
             color: isChased ? 0xf59e0b : isBuy ? 0x26a69a : 0xef5350,
             fields,
-            footer: { text: `SMC v2.37 Full SMC + Anti-Chase (5m) • เวลาไทย ${formatTHTime(latestSig.time)}` },
+            footer: { text: `SMC v2.40 Clean Tracker (5m) • เวลาไทย ${formatTHTime(latestSig.time)}` },
           },
         ],
       });
 
       if (!alreadySent) state.sentKeys.push(sigKey);
       state.dailyStats.signals += 1;
-      // Add to activeTrades (or pendingLimits if Anti-Chase advised waiting for pullback!)
+
       if (isChased) {
-        state.pendingLimits.push({
-          dir: latestSig.dir,
-          tag: latestSig.tag,
-          entry: latestSig.entry,
-          sl: latestSig.sl,
-          tp1: latestSig.tp1,
-          beSL: latestSig.beSL,
-          tp: latestSig.tp,
-          createdAt: Math.floor(Date.now() / 1000),
-          createdBarTime: m15[m15.length - 1].time,
-        });
+        // Replace any older pending limit cleanly so max 1 pending limit exists!
+        state.pendingLimits = [
+          {
+            seq,
+            dir: latestSig.dir,
+            tag: latestSig.tag,
+            entry: latestSig.entry,
+            sl: latestSig.sl,
+            tp1: latestSig.tp1,
+            beSL: latestSig.beSL,
+            tp: latestSig.tp,
+            createdAt: nowSec,
+            createdBarTime: m15[m15.length - 1].time,
+          },
+        ];
       } else {
-        state.activeTrades.push({
-          id: sigKey,
-          source: "SIGNAL",
-          tag: latestSig.tag,
-          dir: latestSig.dir,
-          time: latestSig.time,
-          entry: latestSig.entry,
-          sl: latestSig.sl,
-          tp1: latestSig.tp1,
-          beSL: latestSig.beSL,
-          tp: latestSig.tp,
-          beMoved: false,
-          warnedBad: false,
-        });
+        // Clear pending limits when opening a live active trade -> NEVER overlap!
+        state.pendingLimits = [];
+        state.activeTrades = [
+          {
+            id: sigKey,
+            seq,
+            source: "SIGNAL",
+            tag: latestSig.tag,
+            dir: latestSig.dir,
+            time: latestSig.time,
+            entry: latestSig.entry,
+            sl: latestSig.sl,
+            tp1: latestSig.tp1,
+            beSL: latestSig.beSL,
+            tp: latestSig.tp,
+            beMoved: false,
+            warnedBad: false,
+          },
+        ];
       }
       changed = true;
       sentEntryNow = true;
-      console.log(`SENT DISCORD ALERT: ${sigKey} (${latestSig.tag}, slip=${slipPts}pts, chased=${isChased})`);
+      console.log(`SENT DISCORD ALERT [ไม้ #${seq}]: ${sigKey} (${latestSig.tag}, slip=${slipPts}pts, chased=${isChased})`);
     } else {
       console.log(
-        `No new alert sent (latest=${sigKey}, tag=${latestSig.tag}, isFresh=${isFresh}, alreadySent=${alreadySent}, passOB=${passOB}).`
+        `No new alert sent (latest=${sigKey}, isFresh=${isFresh}, alreadySent=${alreadySent}, cooldown=${Boolean(
+          tooCloseToLastClosed
+        )}).`
       );
     }
+  } else if (state.activeTrades.length > 0) {
+    const cur = state.activeTrades[0];
+    console.log(`Tracking existing [ไม้ #${cur.seq || "?"}] ${cur.dir} @ ${fmt(cur.entry, symbol)} — skipping new entries until closed.`);
   }
 
-  // 4. Pre-Alert Pending Limit (Alerts 150-650 pts BEFORE price taps OB/FVG/Fibo618 & tracks Limit Fill -> TP/SL!)
-  if (!sentEntryNow && state.activeTrades.length < 3 && state.pendingLimits.length < 2) {
+  // 4. Pre-Alert Pending Limit — ONLY when 0 active trades AND 0 pending limits exist!
+  if (!sentEntryNow && state.activeTrades.length === 0 && state.pendingLimits.length === 0) {
     const prePlan = findPreAlertLimitPlan(m15, ema20, ema50, atr, { symbol, biasH4, biasH1 });
     if (prePlan) {
       const priceBucket = Math.round(prePlan.entry / (ptUnit * 200));
       const timeBucket = Math.floor(Date.now() / (4 * 3600 * 1000));
       const preKey = `PRE|${symbol}|${prePlan.dir}|${priceBucket}|${timeBucket}`;
 
-      if (!state.sentPreKeys.includes(preKey)) {
+      const tooCloseToLastClosed =
+        state.lastClosed &&
+        nowSec - state.lastClosed.closedAt < 20 * 60 &&
+        state.lastClosed.dir === prePlan.dir &&
+        Math.abs(prePlan.entry - state.lastClosed.entry) / ptUnit < 250;
+
+      if (!state.sentPreKeys.includes(preKey) && !tooCloseToLastClosed) {
         const isBuy = prePlan.dir === "BUY";
+        const seq = ++state.tradeSeq;
         const gradeBadge =
           prePlan.htfAligned && prePlan.smc.score >= 3
             ? "🔥 S+ เต็มระบบ"
@@ -1675,7 +1752,7 @@ async function main() {
             name: "⏱️ ระยะทางก่อนถึงโซน (ตั้งรอล่วงหน้าได้เลย!)",
             value: `ราคาล่าสุด **${fmt(prePlan.livePrice, symbol)}** → อีก **${prePlan.distPts} จุด** จะ${
               isBuy ? "ย่อลงมาแตะ" : "เด้งขึ้นมาแตะ"
-            }จุดเข้า!\n*(ตั้ง **${isBuy ? "Buy Limit" : "Sell Limit"}** รอไว้ใน MT5 ล่วงหน้า — บอทจะเด้งบอกอีกทีเมื่อออเดอร์ติดและเมื่อชน TP/SL)*`,
+            }จุดเข้า!\n*(ตั้ง **${isBuy ? "Buy Limit" : "Sell Limit"}** รอไว้ใน MT5 ล่วงหน้า — บอทจะเด้งบอกเมื่อ **[ไม้ #${seq}]** ติดและเมื่อชน TP/SL)*`,
             inline: false,
           },
           { name: "🧩 โซน SMC ที่รอรับ", value: formatSMCConfluence(prePlan.smc, symbol), inline: false },
@@ -1709,30 +1786,33 @@ async function main() {
           username: "SMC 24/7 Cloud Bot",
           embeds: [
             {
-              title: `⏳ เตรียมตั้ง ${isBuy ? "BUY LIMIT" : "SELL LIMIT"} ล่วงหน้า! · ${symbol} (${gradeBadge})`,
+              title: `⏳ [แผน #${seq}] เตรียมตั้ง ${isBuy ? "BUY LIMIT" : "SELL LIMIT"} ล่วงหน้า! · ${symbol} (${gradeBadge})`,
               color: 0xa855f7,
               fields,
-              footer: { text: `SMC v2.38 Pre-Alert Limit (ติดตามผลถึง TP/SL) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+              footer: { text: `SMC v2.40 Pre-Alert Limit (ไม่ซ้อนไม้) • เวลาไทย ${formatTHTime(nowSec)}` },
             },
           ],
         });
 
         state.sentPreKeys.push(preKey);
-        state.pendingLimits.push({
-          dir: prePlan.dir,
-          tag: `PreLimit+${prePlan.kind}`,
-          entry: prePlan.entry,
-          sl: prePlan.sl,
-          tp1: prePlan.tp1,
-          beSL: prePlan.beSL,
-          tp: prePlan.tp,
-          createdAt: Math.floor(Date.now() / 1000),
-          createdBarTime: m15[m15.length - 1].time,
-        });
+        state.pendingLimits = [
+          {
+            seq,
+            dir: prePlan.dir,
+            tag: `PreLimit+${prePlan.kind}`,
+            entry: prePlan.entry,
+            sl: prePlan.sl,
+            tp1: prePlan.tp1,
+            beSL: prePlan.beSL,
+            tp: prePlan.tp,
+            createdAt: nowSec,
+            createdBarTime: m15[m15.length - 1].time,
+          },
+        ];
         changed = true;
-        console.log(`SENT PRE-ALERT LIMIT: ${preKey} (entry=${fmt(prePlan.entry, symbol)}, dist=${prePlan.distPts}pts)`);
+        console.log(`SENT PRE-ALERT LIMIT [แผน #${seq}]: ${preKey} (entry=${fmt(prePlan.entry, symbol)}, dist=${prePlan.distPts}pts)`);
       } else {
-        console.log(`Pre-Alert Limit already sent for ${preKey} (dist=${prePlan.distPts}pts).`);
+        console.log(`Pre-Alert Limit skipped (${preKey}, alreadySent=${state.sentPreKeys.includes(preKey)}, cooldown=${Boolean(tooCloseToLastClosed)}).`);
       }
     } else {
       console.log("No approaching Pre-Alert Limit zone within 150-650 pts right now.");

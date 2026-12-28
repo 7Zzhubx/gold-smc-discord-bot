@@ -8,10 +8,23 @@
     "PRE|XAU/USD|BUY|1818|124889",
     "PRE|XAU/USD|BUY|1817|124889",
     "PRE|XAU/USD|SELL|1820|124889",
-    "PRE|XAU/USD|SELL|1816|124889"
+    "PRE|XAU/USD|SELL|1816|124889",
+    "PRE|XAU/USD|SELL|1816|124890"
   ],
   "activeTrades": [],
-  "pendingLimits": [],
+  "pendingLimits": [
+    {
+      "dir": "SELL",
+      "tag": "PreLimit+FVG",
+      "entry": 3632.92887,
+      "sl": 3637.92887,
+      "tp1": 3627.92887,
+      "beSL": 3631.92887,
+      "tp": 3622.92887,
+      "createdAt": 1798417228,
+      "createdBarTime": 1798416900
+    }
+  ],
   "stats": {
     "tp": 0,
     "be": 4,
@@ -43,5 +56,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 07:00"
+  "lastUpdatedTH": "28 ธ.ค. 07:20"
 }

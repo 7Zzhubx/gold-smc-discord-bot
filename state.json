@@ -68,12 +68,12 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499577,
+    "h1Bucket": 499578,
     "biasH4": -1,
     "h4Bucket": 124894
   },
   "newsCache": {
-    "bucket": 83262,
+    "bucket": 83263,
     "events": [
       {
         "title": "FOMC Meeting Minutes",
@@ -81,5 +81,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "29 ธ.ค. 00:35"
+  "lastUpdatedTH": "29 ธ.ค. 01:00"
 }

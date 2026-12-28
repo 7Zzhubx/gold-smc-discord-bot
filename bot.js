@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.40 — 24/7 Cloud Discord Signal Bot (Clean 1-Trade-at-a-Time + Numbered Tracking)
+// SMC + Fibo v2.41 — 24/7 Cloud Discord Signal Bot (TP1 +500 / TP2 +1,000 + Win/Loss % Scoreboard)
 // Zero npm dependencies! Runs every 5 minutes via cron-job.org -> GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
@@ -1077,17 +1077,17 @@ async function sendTestAlert(webhookUrl, symbol, useTD) {
     username: "SMC 24/7 Cloud Bot",
     embeds: [
       {
-        title: `✅ อัปเกรด Full SMC v2.40 (แก้ไม้ซ้อน 100% + เลขไม้ชัดเจน!) · ${symbol}`,
+        title: `✅ อัปเกรด Full SMC v2.41 (นับ TP1 +500 / TP2 +1,000 + วินเรทแพ้–ชนะ) สำเร็จ! · ${symbol}`,
         description: [
-          "บอทคลาวด์ **SMC v2.40** แก้ปัญหาออเดอร์ซ้อนและแจ้งเตือนงงเรียบร้อยแล้วครับ!",
+          "อัปเดตระบบนับผลและวินเรทตามที่ขอเรียบร้อยแล้วครับ!",
           "",
-          "• **🔒 กฎเหล็กทีละ 1 ไม้ (ไม่ซ้อนเด็ดขาด!)**: ขณะมีไม้เปิดวิ่งอยู่ จะ **ไม่ส่งซิกใหม่และไม่ส่ง Limit ซ้ำ** จนกว่าไม้ปัจจุบันจะจบ (`TP / กันทุน / SL`) แล้วค่อยหาไม้ถัดไป",
-          "• **🏷️ ใส่เลขไม้ทุกข้อความ (`[ไม้ #1]`, `[ไม้ #2]`)**: อ่านปุ๊บรู้ทันทีว่ากำลังตามไม้ไหน เข้าตรงไหน กันทุนตรงไหน ปิดแล้วหรือยัง",
-          "• **🛡️ แก้บั๊ก Limit ติดจากไส้เก่า & เว้นระยะ 20 นาที**: ไม่ยิงโซนเดิมซ้ำติดๆ กันหลังเพิ่งปิดไม้ + สถิติ Win Rate นับตรงเป๊ะ 1 ไม้ = 1 ครั้ง",
-          "• **📊 สรุปยอดรายวัน 23:30 น. + กรองข่าวแดง USD + รันตรงเวลาทุก 5 นาที**",
+          "• **🎯 TP1 (`+500 จุด`)**: เมื่อราคาวิ่งเกิน `+500 จุด` จะนับเป็นถึง **TP1** ทันที (แม้ภายหลังย้อนกลับมาชน SL กันทุน `+100 จุด` ก็ยังนับเป็นปิดจบ **TP1 / ชนะ**)",
+          "• **🏆 TP2 (`+1,000 จุด`)**: เมื่อราคาวิ่งชนเป้าเต็ม `+1,000 จุด` นับเป็น **TP2**",
+          "• **📊 วินเรทบอกทั้งชนะและแพ้**: แสดงชัดทั้ง **`✅ ชนะ X ไม้ (XX%)`** และ **`❌ แพ้ Y ไม้ (YY%)`** ทั้งตอนปิดไม้และตอนสรุปยอด `23:30 น.`",
+          "• **🔒 ล็อกทีละ 1 ไม้ (`[ไม้ #N]`) ไม่ซ้อนออเดอร์ + กรองข่าวแดง USD + รันตรงเวลาทุก 5 นาที**",
         ].join("\n"),
         color: 0xf5c542,
-        footer: { text: `SMC v2.40 Clean Single-Trade Tracker (5m) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+        footer: { text: `SMC v2.41 TP1/TP2 + Win/Loss Tracker (5m) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
       },
     ],
   });
@@ -1102,9 +1102,13 @@ async function maybeSendDailySummary(state, symbol, webhookUrl) {
   if (!isWeekdayTH || d.reportSent) return false;
   if (th.hour < 23 || (th.hour === 23 && th.minute < 30)) return false;
 
-  const closedToday = d.tp + d.be + d.sl;
-  const winBeRate = closedToday > 0 ? Math.round(((d.tp + d.be) / closedToday) * 100) : 0;
-  const pureTpRate = closedToday > 0 ? Math.round((d.tp / closedToday) * 100) : 0;
+  const tp1Today = d.be; // Reached +500 pts (TP1) and closed at BE +100 pts
+  const tp2Today = d.tp; // Reached +1,000 pts (TP2)
+  const winsToday = tp1Today + tp2Today;
+  const closedToday = winsToday + d.sl;
+  const winRate = closedToday > 0 ? Math.round((winsToday / closedToday) * 100) : 0;
+  const lossRate = closedToday > 0 ? 100 - winRate : 0;
+  const tp2Rate = closedToday > 0 ? Math.round((tp2Today / closedToday) * 100) : 0;
   const sign = d.netPts >= 0 ? "+" : "";
   const usdMove = (d.netPts / 100).toFixed(2);
   const runningNow = Array.isArray(state.activeTrades) ? state.activeTrades.length : 0;
@@ -1112,7 +1116,7 @@ async function maybeSendDailySummary(state, symbol, webhookUrl) {
   const color = d.netPts > 0 ? 0x22c55e : d.netPts < 0 ? 0xef4444 : 0x38bdf8;
   const resultHeadline =
     closedToday === 0
-      ? "วันนี้ยังไม่มีออเดอร์ปิด TP / SL ครับ"
+      ? "วันนี้ยังไม่มีออเดอร์ปิดผลครับ"
       : `รวมสุทธิวันนี้: **${sign}${d.netPts.toLocaleString()} จุด** (\`${sign}$${usdMove}\` · ~${sign}$${usdMove} ต่อ 0.01 lot)`;
 
   await sendDiscord(webhookUrl, {
@@ -1123,14 +1127,14 @@ async function maybeSendDailySummary(state, symbol, webhookUrl) {
         description: resultHeadline,
         color,
         fields: [
-          { name: "🎯 ชน TP (+1,000 จุด)", value: `**${d.tp} ไม้**`, inline: true },
-          { name: "🛡️ กันทุน (+100 จุด)", value: `**${d.be} ไม้**`, inline: true },
-          { name: "🛑 ชน SL (-500 จุด)", value: `**${d.sl} ไม้**`, inline: true },
+          { name: "🎯 TP1 (+500/กันทุน)", value: `**${tp1Today} ไม้**`, inline: true },
+          { name: "🏆 TP2 (+1,000 จุด)", value: `**${tp2Today} ไม้**`, inline: true },
+          { name: "🛑 แพ้ SL (-500 จุด)", value: `**${d.sl} ไม้**`, inline: true },
           {
-            name: "🏆 Win Rate วันนี้",
+            name: "📈 Win Rate วันนี้ (ชนะ vs แพ้)",
             value:
               closedToday > 0
-                ? `**${winBeRate}%** (ไม่แพ้: TP+กันทุน) | TP เต็ม **${pureTpRate}%**`
+                ? `✅ **ชนะ ${winsToday} ไม้ (${winRate}%)** | ❌ **แพ้ ${d.sl} ไม้ (${lossRate}%)**\n*(ถึง TP2 เต็ม 1,000 จุด: ${tp2Today} ไม้ / ${tp2Rate}%)*`
                 : "ยังไม่มีไม้ปิดผล",
             inline: false,
           },
@@ -1140,27 +1144,35 @@ async function maybeSendDailySummary(state, symbol, webhookUrl) {
             inline: false,
           },
           {
-            name: "📈 สถิติสะสมทั้งหมด",
+            name: "🏅 สถิติสะสมทั้งหมด",
             value: formatScoreboard(state.stats),
             inline: false,
           },
         ],
-        footer: { text: `SMC v2.39 Daily Report (23:30 น.) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+        footer: { text: `SMC v2.41 Daily Report (23:30 น.) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
       },
     ],
   });
 
   d.reportSent = true;
-  console.log(`SENT DAILY SUMMARY (${th.dateTH}): TP=${d.tp}, BE=${d.be}, SL=${d.sl}, Net=${sign}${d.netPts}pts, WR=${winBeRate}%`);
+  console.log(`SENT DAILY SUMMARY (${th.dateTH}): TP1=${tp1Today}, TP2=${tp2Today}, SL=${d.sl}, Net=${sign}${d.netPts}pts, Win=${winRate}%/Loss=${lossRate}%`);
   return true;
 }
 
 function formatScoreboard(stats) {
   const s = stats || { tp: 0, be: 0, sl: 0, netPts: 0 };
-  const total = s.tp + s.be + s.sl;
+  const tp1 = Number(s.be) || 0; // Reached +500 pts (TP1) -> closed at BE +100
+  const tp2 = Number(s.tp) || 0; // Reached +1,000 pts (TP2)
+  const sl = Number(s.sl) || 0;
+  const wins = tp1 + tp2;
+  const total = wins + sl;
+  const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
+  const lossRate = total > 0 ? 100 - winRate : 0;
   const sign = s.netPts >= 0 ? "+" : "";
-  const winRate = total > 0 ? Math.round(((s.tp + s.be) / total) * 100) : 0;
-  return `📊 **สถิติสะสม**: 🎯 TP \`${s.tp}\` | 🛡️ กันทุน \`${s.be}\` | 🛑 SL \`${s.sl}\` | รวม **${sign}${s.netPts.toLocaleString()} จุด** (Win/BE ${winRate}%)`;
+  return [
+    `📊 **สถิติสะสม**: 🎯 TP1 (+500) \`${tp1}\` | 🏆 TP2 (+1,000) \`${tp2}\` | 🛑 SL \`${sl}\``,
+    `✅ **ชนะ ${wins} ไม้ (${winRate}%)** | ❌ **แพ้ ${sl} ไม้ (${lossRate}%)** | รวม **${sign}${s.netPts.toLocaleString()} จุด**`,
+  ].join("\n");
 }
 
 // =========================================================================
@@ -1345,59 +1357,59 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
     const seqTag = tr.seq ? `[ไม้ #${tr.seq}] ` : "";
     const tradeLabel = `${tr.dir} @ ${fmt(tr.entry, symbol)}`;
 
-    // 1. Trade Closed: HIT TP (+1,000 pts)
+    // 1. Trade Closed: HIT TP2 (+1,000 pts)
     if (outcome === "TP") {
       state.stats.tp += 1;
       state.stats.netPts += 1000;
       state.dailyStats.tp += 1;
       state.dailyStats.netPts += 1000;
-      state.lastClosed = { dir: tr.dir, entry: tr.entry, closedAt: nowSec, outcome: "TP" };
+      state.lastClosed = { dir: tr.dir, entry: tr.entry, closedAt: nowSec, outcome: "TP2" };
       changed = true;
       await sendDiscord(webhookUrl, {
         username: "SMC 24/7 Cloud Bot",
         embeds: [
           {
-            title: `🎯 ${seqTag}ปิดกำไร HIT TP! (+1,000 จุด) · ${symbol}`,
+            title: `🏆 ${seqTag}ปิดกำไร HIT TP2! (+1,000 จุด) · ${symbol}`,
             description: [
-              `ออเดอร์ **${tradeLabel}** ชนเป้า **TP \`${fmt(tr.tp, symbol)}\` (+1,000 จุด / +$10)** เรียบร้อยแล้วครับ! 🎉`,
+              `ออเดอร์ **${tradeLabel}** ชนเป้าเต็ม **TP2 \`${fmt(tr.tp, symbol)}\` (+1,000 จุด / +$10)** เรียบร้อยแล้วครับ! 🎉`,
               "",
               formatScoreboard(state.stats),
               "*(ปิดไม้เรียบร้อย — พร้อมหาจังหวะไม้ต่อไปแล้วครับ)*",
             ].join("\n"),
             color: 0x22c55e,
-            footer: { text: `SMC v2.40 Trade Closed • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.41 Trade Closed (TP2) • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
-      console.log(`TRADE CLOSED [TP +1000]: ${seqTag}${tradeLabel}`);
+      console.log(`TRADE CLOSED [TP2 +1000]: ${seqTag}${tradeLabel}`);
       continue;
     }
 
-    // 2. Trade Closed: HIT BE SL (+100 pts)
+    // 2. Trade Closed: Reached TP1 (+500 pts) -> Closed at BE SL (+100 pts)
     if (outcome === "BE_SL") {
       state.stats.be += 1;
       state.stats.netPts += 100;
       state.dailyStats.be += 1;
       state.dailyStats.netPts += 100;
-      state.lastClosed = { dir: tr.dir, entry: tr.entry, closedAt: nowSec, outcome: "BE_SL" };
+      state.lastClosed = { dir: tr.dir, entry: tr.entry, closedAt: nowSec, outcome: "TP1_BE" };
       changed = true;
       await sendDiscord(webhookUrl, {
         username: "SMC 24/7 Cloud Bot",
         embeds: [
           {
-            title: `✅ ${seqTag}ปิดกันทุน (+100 จุด — ไม่ขาดทุน!) · ${symbol}`,
+            title: `🎯 ${seqTag}ปิดจบ TP1! (เคยเกิน +500 จุด → ชนกันทุน +100 จุด) · ${symbol}`,
             description: [
-              `ออเดอร์ **${tradeLabel}** (เคยบวกเกิน +500 จุดแล้ว) ย้อนมาชนจุดกันทุน **\`${fmt(tr.beSL, symbol)}\` (+100 จุด)** ปิดบวกปลอดภัยครับ`,
+              `ออเดอร์ **${tradeLabel}** วิ่งถึงเป้า **TP1 (+500 จุด)** แล้ว ย้อนมาปิดที่จุดกันทุน **\`${fmt(tr.beSL, symbol)}\` (+100 จุด)** ชนะปลอดภัยไม่ขาดทุนครับ!`,
               "",
               formatScoreboard(state.stats),
               "*(ปิดไม้เรียบร้อย — พร้อมหาจังหวะไม้ต่อไปแล้วครับ)*",
             ].join("\n"),
             color: 0x14b8a6,
-            footer: { text: `SMC v2.40 Trade Closed • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.41 Trade Closed (TP1/BE) • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
-      console.log(`TRADE CLOSED [BE_SL +100]: ${seqTag}${tradeLabel}`);
+      console.log(`TRADE CLOSED [TP1/BE +100]: ${seqTag}${tradeLabel}`);
       continue;
     }
 
@@ -1421,7 +1433,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
               "*(ปิดไม้เรียบร้อย — รอโครงสร้างสวยรอบต่อไปครับ)*",
             ].join("\n"),
             color: 0xef4444,
-            footer: { text: `SMC v2.40 Trade Closed • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.41 Trade Closed (SL) • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
@@ -1429,7 +1441,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
       continue;
     }
 
-    // 4. Still Open: Just crossed +500 pts -> Alert Move SL to Breakeven (+100 pts)
+    // 4. Still Open: Just crossed +500 pts (HIT TP1!) -> Alert Move SL to Breakeven (+100 pts) & aim for TP2
     if (beTriggeredNow) {
       const badNow = closedBar.time > tr.time && isAdverseMomentum(m15, lastClosedIdx, isBuy, rsiArr, ema20Arr);
       if (badNow) tr.warnedBad = true;
@@ -1437,16 +1449,16 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
         username: "SMC 24/7 Cloud Bot",
         embeds: [
           {
-            title: `🛡️ ${seqTag}บวกทะลุ +500 จุดแล้ว! เลื่อนกันทุนได้เลย · ${symbol}`,
+            title: `🎯 ${seqTag}HIT TP1 (+500 จุด) แล้ว! เลื่อนกันทุน +100 จุด · ${symbol}`,
             description: [
-              `ออเดอร์ **${tradeLabel}** วิ่งถึงเป้า **\`${fmt(tr.tp1, symbol)}\` (+500 จุด)** แล้ว *(ราคาล่าสุด \`${fmt(latestPrice, symbol)}\`)*`,
-              `✅ **ทำตอนนี้**: เลื่อน SL มากันทุน **+100 จุด** ที่ **\`${fmt(tr.beSL, symbol)}\`**`,
+              `ออเดอร์ **${tradeLabel}** วิ่งถึงเป้า **TP1 \`${fmt(tr.tp1, symbol)}\` (+500 จุด)** แล้ว *(ราคาล่าสุด \`${fmt(latestPrice, symbol)}\`)*`,
+              `✅ **ทำตอนนี้**: ปิดเก็บ TP1 เลย หรือเลื่อน SL กันทุน **+100 จุด** ที่ **\`${fmt(tr.beSL, symbol)}\`**`,
               badNow
-                ? "⚠️ **เตือนทรงกราฟ**: แท่ง M15 ล่าสุดเริ่มมีแรงสวนกลับ — **ปิดเก็บกำไร +500 จุดตอนนี้ได้เลยครับ!**"
-                : `📈 **ทรงกราฟยังดี**: ถือรันต่อด้วย SL กันทุน \`${fmt(tr.beSL, symbol)}\` ลุ้น TP **+1,000 จุด** ที่ **\`${fmt(tr.tp, symbol)}\`**`,
+                ? "⚠️ **เตือนทรงกราฟ**: แท่ง M15 ล่าสุดเริ่มมีแรงสวนกลับ — **แนะนำปิดเก็บกำไร TP1 (+500 จุด) ตอนนี้ได้เลยครับ!**"
+                : `📈 **ทรงกราฟยังดี**: ถือรันต่อด้วย SL กันทุน \`${fmt(tr.beSL, symbol)}\` ลุ้น **TP2 (+1,000 จุด)** ที่ **\`${fmt(tr.tp, symbol)}\`**`,
             ].join("\n"),
             color: badNow ? 0xf59e0b : 0x38bdf8,
-            footer: { text: `SMC v2.40 Breakeven Alert • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.41 TP1 Hit (+500) • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
@@ -1500,7 +1512,7 @@ async function main() {
   }
 
   if (MODE === "test") {
-    console.log(`Sending v2.40 Clean Single-Trade Tracker test Discord alert for ${symbol}...`);
+    console.log(`Sending v2.41 TP1/TP2 + Win/Loss test Discord alert for ${symbol}...`);
     await sendTestAlert(webhookUrl, symbol, useTD);
     console.log("Test alert sent successfully!");
     return;
@@ -1513,7 +1525,7 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.40 Clean 1-Trade + Numbered Tracking + Daily 23:30 + USD News · 5m) via ${
+    `Scanning ${symbol} (v2.41 Clean 1-Trade + TP1/TP2 Win/Loss Scoreboard + Daily 23:30 · 5m) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );
@@ -1632,13 +1644,14 @@ async function main() {
         },
         { name: isChased ? `${isBuy ? "Buy Limit" : "Sell Limit"} (รอย่อ)` : "Entry", value: `**${fmt(latestSig.entry, symbol)}**`, inline: true },
         { name: "SL (-500 จุด)", value: `**${fmt(latestSig.sl, symbol)}**`, inline: true },
-        { name: "TP (+1,000 จุด)", value: `**${fmt(latestSig.tp, symbol)}**`, inline: true },
+        { name: "TP1 (+500 จุด)", value: `**${fmt(latestSig.tp1, symbol)}**`, inline: true },
+        { name: "TP2 (+1,000 จุด)", value: `**${fmt(latestSig.tp, symbol)}**`, inline: true },
         {
-          name: "🛡️ แผนกันทุน (+500 จุด)",
-          value: `ถึง **${fmt(latestSig.tp1, symbol)}** → เลื่อน SL กันทุน **+100 จุด** ที่ **${fmt(
+          name: "🛡️ แผนหลังถึง TP1 (+500 จุด)",
+          value: `ถึง **${fmt(latestSig.tp1, symbol)}** → ปิดเก็บ TP1 เลย หรือเลื่อน SL กันทุน **+100 จุด** ที่ **${fmt(
             latestSig.beSL,
             symbol
-          )}** *(หรือปิดทำกำไรเลยถ้าทรงไม่ดี)*`,
+          )}** ลุ้น TP2`,
           inline: false,
         },
       ];
@@ -1758,13 +1771,14 @@ async function main() {
           { name: "🧩 โซน SMC ที่รอรับ", value: formatSMCConfluence(prePlan.smc, symbol), inline: false },
           { name: `ตั้ง ${isBuy ? "Buy Limit" : "Sell Limit"}`, value: `**${fmt(prePlan.entry, symbol)}**`, inline: true },
           { name: "SL (-500 จุด)", value: `**${fmt(prePlan.sl, symbol)}**`, inline: true },
-          { name: "TP (+1,000 จุด)", value: `**${fmt(prePlan.tp, symbol)}**`, inline: true },
+          { name: "TP1 (+500 จุด)", value: `**${fmt(prePlan.tp1, symbol)}**`, inline: true },
+          { name: "TP2 (+1,000 จุด)", value: `**${fmt(prePlan.tp, symbol)}**`, inline: true },
           {
-            name: "🛡️ แผนกันทุนเมื่อออเดอร์ติด (+500 จุด)",
-            value: `บวกถึง **${fmt(prePlan.tp1, symbol)}** → เลื่อน SL กันทุน **+100 จุด** ที่ **${fmt(
+            name: "🛡️ แผนหลังถึง TP1 (+500 จุด)",
+            value: `บวกถึง **${fmt(prePlan.tp1, symbol)}** → ปิดเก็บ TP1 หรือเลื่อน SL กันทุน **+100 จุด** ที่ **${fmt(
               prePlan.beSL,
               symbol
-            )}**`,
+            )}** ลุ้น TP2`,
             inline: false,
           },
         ];

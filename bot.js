@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.42 — 24/7 Cloud Discord Signal Bot (Mode B: Risk-Free TP1 Unlock + 400-pt Separation)
+// SMC + Fibo v2.43 — 24/7 Cloud Discord Signal Bot (Mode B + Auto Limit Cancel + Rollover Guard)
 // Zero npm dependencies! Runs every 5 minutes via cron-job.org -> GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
@@ -8,11 +8,11 @@
 //  - Detects Liquidity Sweep / Inducement (IDM) stop-hunt wicks!
 //  - Detects unmitigated Order Blocks (OB) & Fair Value Gaps (FVG)
 //  - Detects Custom Fibonacci Enter Zone (61.8% - 70.0%) + 3-Pattern PA
-//  - Pre-Alert Pending Limit notifications (150-650 pts BEFORE price reaches zone!)
+//  - Pre-Alert Pending Limit notifications (150-650 pts BEFORE zone) + Auto Cancel Alert if expired/missed!
 //  - Anti-Chase Guard (warns NOT to chase if live price already ran >200 pts past Entry!)
-//  - NEW v2.40: Strict 1-Trade-at-a-Time lock (ZERO duplicate/overlapping orders!), clear [ไม้ #N] labels,
-//               no historical pre-alert wick false-fills, 20-min same-zone cooldown after close!
-//  - Daily 23:30 TH Summary & Win Rate + Auto USD High-Impact News Filter (±30 min)
+//  - Mode B Lock: locked until open trade reaches TP1 (+500), then unlocks new zones >= 400 pts away (max 2)
+//  - Rollover Spread Guard: pauses NEW entries 03:45-06:00 TH (wide gold spreads), still tracks active trades
+//  - Daily 23:30 TH Summary & Win/Loss Rate + Auto USD High-Impact News Filter (±30 min)
 //
 // Quota Math (Twelve Data Free Tier = 800 calls/day):
 //  - M15 fetch every 5 min:   288 calls/day
@@ -195,6 +195,13 @@ function isSpotMarketClosedNow() {
   if (utcDay === 5 && utcHour >= 21) return true;
   if (utcDay === 0 && utcHour < 22) return true;
   return false;
+}
+
+// Daily Rollover / Market Reset Window: 03:45 - 06:00 Thailand time (wide gold spreads 100-300+ pts!)
+function isRolloverWindowTH(nowMs = Date.now()) {
+  const th = getTHNowParts(nowMs);
+  const mins = th.hour * 60 + th.minute;
+  return mins >= 3 * 60 + 45 && mins < 6 * 60;
 }
 
 // =========================================================================
@@ -1077,17 +1084,17 @@ async function sendTestAlert(webhookUrl, symbol, useTD) {
     username: "SMC 24/7 Cloud Bot",
     embeds: [
       {
-        title: `✅ อัปเกรด Full SMC v2.42 (โหมด B: ผ่าน TP1 แล้วหาไม้ใหม่โซนอื่นได้!) · ${symbol}`,
+        title: `✅ อัปเกรด Full SMC v2.43 (ยกเลิก Limit อัตโนมัติ + พักช่วง Rollover!) · ${symbol}`,
         description: [
-          "ปรับเป็น **โหมด B (ยืดหยุ่นแบบสายโปร + ไม่ซ้อนที่เดิม)** เรียบร้อยแล้วครับ!",
+          "อัปเกรดระบบครบ **ข้อ 1, 2 และ 4** เรียบร้อยแล้วครับ *(สถิติสะสมเดิมอยู่ครบไม่ได้รีเซ็ต)*:",
           "",
-          "• **🔒 ล็อกห้ามซ้อนระหว่างยังเสี่ยง**: ตราบใดที่ไม้เดิมยัง **ไม่ถึง TP1 (+500 จุด)** บอทจะไม่เปิดไม้ใหม่และไม่ส่ง Limit ซ้อนเด็ดขาด",
-          "• **🔓 ปลดล็อกเมื่อผ่าน TP1 (+500 จุด)**: พอไม้เดิมกันทุนปลอดภัย (หรือคุณปิด TP1 ไปแล้ว) บอทจะหาไม้ใหม่ใน **โซนราคาอื่น (ห่าง >= 400 จุด)** ให้ต่อได้เลย *(สูงสุด 2 ไม้พร้อมกัน: ไม้เดิมที่ปลอดความเสี่ยง + ไม้ใหม่)*",
-          "• **🐛 แก้บั๊กปิดกันทุนหลอกหลัง TP1**: แก้จุดที่บอทย้อนไปดูไส้แท่งเก่าก่อนถึง TP1 แล้วปิดกันทุนหลอก — จากนี้ถ้าผ่าน TP1 แล้วราคาวิ่งต่อไป TP2 (+1,000 จุด) บอทจะตามให้แม่นเป๊ะครับ!",
-          "• **🏷️ เลขไม้ชัดเจน `[ไม้ #N]` + นับ `🎯 TP1 (+500)` / `🏆 TP2 (+1,000)` + วินเรทแพ้–ชนะครบทุกกล่อง!**",
+          "• **🔔 ข้อ 1 (แจ้งยกเลิก Limit ใน Discord)**: ถ้าแผน Limit หมดอายุเกิน 4 ชม. / ราคาวิ่งเลยเป้าไปก่อน / หรือมีไม้ใหม่เปิดแทน บอทจะเด้งบอกให้ **ลบ Limit ใน MT5 ทิ้งทันที** จะได้ไม่ค้างลืม!",
+          "• **🌙 ข้อ 2 (พักช่วง Rollover `03:45–06:00 น.`)**: งดส่งไม้ใหม่ช่วงตลาดเปลี่ยนวันตอนตี 4–6 โมงเช้าที่สเปรดทองถ่างหนัก *(แต่ยังตาม TP1/TP2/SL ของไม้เก่าที่ถืออยู่ให้เหมือนเดิม)*",
+          "• **⚙️ ข้อ 4 (หลังบ้าน GitHub นิ่งขึ้น)**: ปรับตาราง GitHub เป็นตัวสำรองทุก 30 นาทีไม่ให้รันซ้ำกับ `cron-job.org` + เพิ่มระบบกันสมุดจด `state.json` ชนกัน",
+          "• **🔓 โหมด B เหมือนเดิม**: ล็อกห้ามซ้อนก่อนถึง TP1 → พอผ่าน TP1 (+500 จุด) ปลดล็อกหาไม้ใหม่โซนอื่น (ห่าง >= 400 จุด) สูงสุด 2 ไม้!",
         ].join("\n"),
         color: 0xf5c542,
-        footer: { text: `SMC v2.42 Mode B (Risk-Free TP1 Unlock) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+        footer: { text: `SMC v2.43 Mode B + Limit Cancel + Rollover Guard • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
       },
     ],
   });
@@ -1149,7 +1156,7 @@ async function maybeSendDailySummary(state, symbol, webhookUrl) {
             inline: false,
           },
         ],
-        footer: { text: `SMC v2.42 Daily Report (23:30 น.) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+        footer: { text: `SMC v2.43 Daily Report (23:30 น.) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
       },
     ],
   });
@@ -1193,37 +1200,94 @@ function canOpenNewEntryAt(state, candidateEntry, ptUnit) {
 }
 
 // =========================================================================
+// Helper: Notify Discord to Delete a Cancelled / Expired Pending Limit in MT5
+// =========================================================================
+async function sendLimitCancelledAlert(webhookUrl, pl, symbol, reasonText, livePrice, nowSec) {
+  const isBuy = pl.dir === "BUY";
+  const seqTag = pl.seq ? `[แผน #${pl.seq}] ` : "";
+  await sendDiscord(webhookUrl, {
+    username: "SMC 24/7 Cloud Bot",
+    embeds: [
+      {
+        title: `❌ ${seqTag}ยกเลิกแผน ${isBuy ? "BUY LIMIT" : "SELL LIMIT"} แล้ว! · ${symbol}`,
+        description: [
+          reasonText,
+          `🗑️ **ทำตอนนี้**: ถ้าคุณตั้ง **${isBuy ? "Buy Limit" : "Sell Limit"}** ที่ราคา **\`${fmt(
+            pl.entry,
+            symbol
+          )}\`** ค้างไว้ใน MT5 ให้ **กดลบทิ้งได้เลยครับ** *(ราคาล่าสุด \`${fmt(livePrice, symbol)}\`)*`,
+        ].join("\n"),
+        color: 0x64748b,
+        footer: { text: `SMC v2.43 Auto Limit Cancel • เวลาไทย ${formatTHTime(nowSec)}` },
+      },
+    ],
+  });
+}
+
+// =========================================================================
 // Track Pending Limit (Mode B: allowed when all active trades are risk-free TP1+ & >=400 pts away)
 // =========================================================================
 async function checkPendingLimits(state, m15, symbol, webhookUrl) {
   if (!Array.isArray(state.pendingLimits) || !state.pendingLimits.length) return false;
 
   const ptUnit = getFixedPointUnit(symbol);
-  // If any active trade is still at risk (!beMoved) or max 2 active reached, clear pending limits!
+  const nowSec = Math.floor(Date.now() / 1000);
+  const liveBar = m15[m15.length - 1];
+  const livePrice = liveBar ? liveBar.close : m15[m15.length - 2].close;
+
+  // If any active trade is still at risk (!beMoved) or max 2 active reached, cancel pending limits & notify user!
   const gate = canOpenNewEntryAt(state, null, ptUnit);
   if (!gate.ok) {
+    for (const pl of state.pendingLimits) {
+      await sendLimitCancelledAlert(
+        webhookUrl,
+        pl,
+        symbol,
+        `มีออเดอร์หลักกำลังวิ่งอยู่ในระบบแล้ว (${gate.reason === "max_2_active" ? "ครบสูงสุด 2 ไม้" : "ไม้เดิมยังไม่ถึง TP1"}) — ยกเลิกแผน Limit เพื่อไม่ให้เปิดซ้อน`,
+        livePrice,
+        nowSec
+      );
+      console.log(`CANCELLED LIMIT (gate ${gate.reason}) [แผน #${pl.seq || "?"}]: ${pl.dir} @ ${fmt(pl.entry, symbol)}`);
+    }
     state.pendingLimits = [];
     return true;
   }
 
-  const nowSec = Math.floor(Date.now() / 1000);
-  const liveBar = m15[m15.length - 1];
-  const livePrice = liveBar ? liveBar.close : m15[m15.length - 2].close;
   const remaining = [];
   let changed = false;
 
   for (const pl of state.pendingLimits) {
+    const isBuy = pl.dir === "BUY";
+
     // Drop if too close (<400 pts) to an existing risk-free trade
     if (!canOpenNewEntryAt(state, pl.entry, ptUnit).ok) {
+      await sendLimitCancelledAlert(
+        webhookUrl,
+        pl,
+        symbol,
+        `จุดเข้า \`${fmt(pl.entry, symbol)}\` อยู่ใกล้ไม้ที่เปิดอยู่เดิมน้อยกว่า 400 จุด — ยกเลิกเพื่อกันเปิดซ้อนโซนเดิม`,
+        livePrice,
+        nowSec
+      );
+      console.log(`CANCELLED LIMIT (<400pts) [แผน #${pl.seq || "?"}]: ${pl.dir} @ ${fmt(pl.entry, symbol)}`);
       changed = true;
       continue;
     }
 
     // Expire unfilled pending limit after 4 hours (or if price already ran past TP2 without filling!)
-    const isBuy = pl.dir === "BUY";
+    const expiredByTime = nowSec - (pl.createdAt || pl.time || 0) > 4 * 3600;
     const missedTP = isBuy ? livePrice >= pl.tp : livePrice <= pl.tp;
-    if (nowSec - (pl.createdAt || pl.time || 0) > 4 * 3600 || missedTP) {
-      console.log(`EXPIRED UNFILLED LIMIT [แผน #${pl.seq || "?"}]: ${pl.dir} @ ${fmt(pl.entry, symbol)}`);
+    if (expiredByTime || missedTP) {
+      const reasonText = missedTP
+        ? `ราคาวิ่งเลยเป้า **TP2 \`${fmt(pl.tp, symbol)}\`** ไปแล้วโดยไม่ได้ย้อนกลับมาเกี่ยวจุดเข้า \`${fmt(pl.entry, symbol)}\``
+        : `ผ่านไปเกิน **4 ชม.** แล้วราคายังไม่ลงมาแตะจุดเข้า \`${fmt(pl.entry, symbol)}\` (โซนเดิมเริ่มหมดความสดแล้ว)`;
+      await sendLimitCancelledAlert(webhookUrl, pl, symbol, reasonText, livePrice, nowSec);
+      console.log(
+        `EXPIRED UNFILLED LIMIT (${missedTP ? "missedTP" : "4h"} -> Discord notified) [แผน #${pl.seq || "?"}]: ${pl.dir} @ ${fmt(
+          pl.entry,
+          symbol
+        )}`
+      );
       changed = true;
       continue;
     }
@@ -1247,6 +1311,8 @@ async function checkPendingLimits(state, m15, symbol, webhookUrl) {
 
     if (filledBar) {
       changed = true;
+      ensureDailyStats(state);
+      state.dailyStats.signals += 1;
       const seq = pl.seq || ++state.tradeSeq;
       const newTrade = {
         id: `LIM|${pl.dir}|${filledBar.time}|${Math.round(pl.entry * 100)}`,
@@ -1281,7 +1347,7 @@ async function checkPendingLimits(state, m15, symbol, webhookUrl) {
               `*(บอทกำลังตาม **ไม้ #${seq}** ให้อยู่ — ล็อกไม่ส่งไม้ใหม่จนกว่าไม้นี้จะผ่าน TP1 +500 จุดหรือปิดจบ)*`,
             ].join("\n"),
             color: isBuy ? 0x26a69a : 0xef5350,
-            footer: { text: `SMC v2.42 Limit Fill • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.43 Limit Fill • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
@@ -1442,7 +1508,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
               "*(ปิดไม้เรียบร้อย — พร้อมหาจังหวะไม้ต่อไปแล้วครับ)*",
             ].join("\n"),
             color: 0x22c55e,
-            footer: { text: `SMC v2.42 Trade Closed (TP2) • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.43 Trade Closed (TP2) • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
@@ -1470,7 +1536,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
               "*(ปิดไม้เรียบร้อย — พร้อมหาจังหวะไม้ต่อไปแล้วครับ)*",
             ].join("\n"),
             color: 0x14b8a6,
-            footer: { text: `SMC v2.42 Trade Closed (TP1/BE) • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.43 Trade Closed (TP1/BE) • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
@@ -1498,7 +1564,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
               "*(ปิดไม้เรียบร้อย — รอโครงสร้างสวยรอบต่อไปครับ)*",
             ].join("\n"),
             color: 0xef4444,
-            footer: { text: `SMC v2.42 Trade Closed (SL) • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.43 Trade Closed (SL) • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
@@ -1524,7 +1590,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
               `🔓 **โหมด B ปลดล็อกแล้ว**: ไม้นี้ปลอดความเสี่ยงแล้ว — บอทสามารถหาไม้ใหม่ในโซนอื่น *(ห่าง >= 400 จุด)* ให้ต่อได้เลยครับ`,
             ].join("\n"),
             color: badNow ? 0xf59e0b : 0x38bdf8,
-            footer: { text: `SMC v2.42 TP1 Hit (+500) • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.43 TP1 Hit (+500) • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
@@ -1548,7 +1614,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
                 `แท่ง M15 ล่าสุดเกิดแรงสวนกลับ — **แนะนำปิดทำกำไรตอนนี้เลย** หรือปล่อยให้ชนกันทุน +100 จุดที่ **\`${fmt(tr.beSL, symbol)}\`**`,
               ].join("\n"),
               color: 0xf59e0b,
-              footer: { text: `SMC v2.42 Smart Exit Warning • เวลาไทย ${formatTHTime(nowSec)}` },
+              footer: { text: `SMC v2.43 Smart Exit Warning • เวลาไทย ${formatTHTime(nowSec)}` },
             },
           ],
         });
@@ -1578,7 +1644,7 @@ async function main() {
   }
 
   if (MODE === "test") {
-    console.log(`Sending v2.42 Mode B (Risk-Free TP1 Unlock) test Discord alert for ${symbol}...`);
+    console.log(`Sending v2.43 (Mode B + Limit Cancel + Rollover Guard) test Discord alert for ${symbol}...`);
     await sendTestAlert(webhookUrl, symbol, useTD);
     console.log("Test alert sent successfully!");
     return;
@@ -1591,7 +1657,7 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.42 Mode B: Risk-Free TP1 Unlock + 400pt Separation + TP1/TP2 Scoreboard · 5m) via ${
+    `Scanning ${symbol} (v2.43 Mode B + Limit Cancel + Rollover Guard 03:45-06:00 TH · 5m) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );
@@ -1631,13 +1697,22 @@ async function main() {
   const tradeUpdated = await checkActiveTrades(state, m15, rsi, ema20, symbol, webhookUrl);
   if (tradeUpdated) changed = true;
 
-  // 2. Pause NEW entry signals within ±30 min of USD High-Impact News!
+  // 2A. Pause NEW entry signals within ±30 min of USD High-Impact News!
   if (newsInfo.blockedEvent && !FORCE_SEND) {
     console.log(
       `PAUSED NEW SIGNALS: USD High-Impact News "${newsInfo.blockedEvent.title}" (${newsInfo.blockedEvent.diffMin} min from now).`
     );
     const sentDailyDuringNews = await maybeSendDailySummary(state, symbol, webhookUrl);
     if (sentDailyDuringNews) changed = true;
+    if (changed) saveState(state);
+    return;
+  }
+
+  // 2B. Pause NEW entry signals & Pre-Limits during Daily Rollover Window (03:45–06:00 TH — wide gold spreads!)
+  if (useTD && !FORCE_SEND && isRolloverWindowTH()) {
+    console.log(
+      `PAUSED NEW SIGNALS: Daily Rollover Window (03:45–06:00 TH, wide gold spreads). Active trades (${state.activeTrades.length}) still tracked.`
+    );
     if (changed) saveState(state);
     return;
   }
@@ -1729,6 +1804,18 @@ async function main() {
         });
       }
 
+      // If an older Pending Limit was waiting and is now replaced by this new signal/limit, tell user to delete it in MT5!
+      if (state.pendingLimits.length > 0) {
+        const oldLimText = state.pendingLimits
+          .map((pl) => `\`[แผน #${pl.seq || "?"}] ${pl.dir} LIMIT @ ${fmt(pl.entry, symbol)}\``)
+          .join(", ");
+        fields.push({
+          name: "🗑️ ยกเลิกแผน Limit เดิม (ลบใน MT5 ได้เลย!)",
+          value: `บอทเปลี่ยนมาใช้ไม้/แผนใหม่นี้แทนแล้ว — ถ้าตั้ง ${oldLimText} ค้างไว้ใน MT5 ให้ **กดลบทิ้งได้เลยครับ**`,
+          inline: false,
+        });
+      }
+
       fields.push(
         { name: "R:R", value: "1 : 2.0", inline: true },
         { name: "Trend H4 / H1", value: `H4: ${biasLabel(biasH4)} | H1: ${biasLabel(biasH1)}`, inline: true }
@@ -1741,7 +1828,7 @@ async function main() {
             title,
             color: isChased ? 0xf59e0b : isBuy ? 0x26a69a : 0xef5350,
             fields,
-            footer: { text: `SMC v2.42 Mode B Tracker (5m) • เวลาไทย ${formatTHTime(latestSig.time)}` },
+            footer: { text: `SMC v2.43 Mode B Tracker (5m) • เวลาไทย ${formatTHTime(latestSig.time)}` },
           },
         ],
       });
@@ -1865,7 +1952,7 @@ async function main() {
               title: `⏳ [แผน #${seq}] เตรียมตั้ง ${isBuy ? "BUY LIMIT" : "SELL LIMIT"} ล่วงหน้า! · ${symbol} (${gradeBadge})`,
               color: 0xa855f7,
               fields,
-              footer: { text: `SMC v2.42 Mode B Pre-Limit (ห่าง >=400 จุด) • เวลาไทย ${formatTHTime(nowSec)}` },
+              footer: { text: `SMC v2.43 Mode B Pre-Limit (ห่าง >=400 จุด) • เวลาไทย ${formatTHTime(nowSec)}` },
             },
           ],
         });

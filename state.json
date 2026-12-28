@@ -14,50 +14,21 @@
     "PRE|XAU/USD|SELL|1798|124890",
     "PRE|XAU/USD|SELL|1798|124891"
   ],
-  "activeTrades": [
-    {
-      "id": "LIM|SELL|1798432200|359673",
-      "source": "LIMIT",
-      "tag": "PreLimit+FVG",
-      "dir": "SELL",
-      "time": 1798432200,
-      "entry": 3596.72948,
-      "sl": 3601.72948,
-      "tp1": 3591.72948,
-      "beSL": 3595.72948,
-      "tp": 3586.72948,
-      "beMoved": false,
-      "warnedBad": false
-    },
-    {
-      "id": "LIM|SELL|1798432200|359673",
-      "source": "LIMIT",
-      "tag": "PreLimit+FVG",
-      "dir": "SELL",
-      "time": 1798432200,
-      "entry": 3596.72948,
-      "sl": 3601.72948,
-      "tp1": 3591.72948,
-      "beSL": 3595.72948,
-      "tp": 3586.72948,
-      "beMoved": false,
-      "warnedBad": false
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "stats": {
     "tp": 1,
     "be": 5,
-    "sl": 1,
-    "netPts": 1000
+    "sl": 3,
+    "netPts": 0
   },
   "dailyStats": {
     "dateTH": "2026-12-28",
     "signals": 2,
     "tp": 1,
     "be": 5,
-    "sl": 1,
-    "netPts": 1000,
+    "sl": 3,
+    "netPts": 0,
     "reportSent": false
   },
   "htfCache": {
@@ -76,5 +47,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 11:35"
+  "lastUpdatedTH": "28 ธ.ค. 11:40"
 }

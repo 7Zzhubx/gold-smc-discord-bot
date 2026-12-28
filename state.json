@@ -40,18 +40,18 @@
     "netPts": 1000
   },
   "dailyStats": {
-    "dateTH": "2026-12-28",
-    "signals": 6,
-    "tp": 2,
-    "be": 10,
-    "sl": 4,
-    "netPts": 1000,
-    "reportSent": true
+    "dateTH": "2026-12-29",
+    "signals": 0,
+    "tp": 0,
+    "be": 0,
+    "sl": 0,
+    "netPts": 0,
+    "reportSent": false
   },
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499576,
+    "h1Bucket": 499577,
     "biasH4": -1,
     "h4Bucket": 124894
   },
@@ -64,5 +64,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 23:40"
+  "lastUpdatedTH": "29 ธ.ค. 00:00"
 }

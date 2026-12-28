@@ -48,21 +48,23 @@
       "tp": 3588.77604,
       "beMoved": false,
       "warnedBad": false
-    }
-  ],
-  "pendingLimits": [
+    },
     {
-      "dir": "SELL",
+      "id": "LIM|SELL|1798458300|359910",
+      "source": "LIMIT",
       "tag": "PreLimit+Fibo618",
+      "dir": "SELL",
+      "time": 1798458300,
       "entry": 3599.1047032799997,
       "sl": 3604.1047032799997,
       "tp1": 3594.1047032799997,
       "beSL": 3598.1047032799997,
       "tp": 3589.1047032799997,
-      "createdAt": 1798459239,
-      "createdBarTime": 1798458300
+      "beMoved": false,
+      "warnedBad": false
     }
   ],
+  "pendingLimits": [],
   "stats": {
     "tp": 1,
     "be": 7,
@@ -94,5 +96,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 19:00"
+  "lastUpdatedTH": "28 ธ.ค. 19:05"
 }

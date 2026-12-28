@@ -20,64 +20,21 @@
     "PRE|XAU/USD|SELL|1800|124892",
     "PRE|XAU/USD|SELL|1800|124893"
   ],
-  "activeTrades": [
-    {
-      "id": "LIM|SELL|1798453800|359910",
-      "source": "LIMIT",
-      "tag": "PreLimit+Fibo618",
-      "dir": "SELL",
-      "time": 1798453800,
-      "entry": 3599.1047032799997,
-      "sl": 3604.1047032799997,
-      "tp1": 3594.1047032799997,
-      "beSL": 3598.1047032799997,
-      "tp": 3589.1047032799997,
-      "beMoved": true,
-      "warnedBad": false
-    },
-    {
-      "id": "XAU/USD|SELL|1798455600",
-      "source": "SIGNAL",
-      "tag": "FIBO618+PA_Engulf",
-      "dir": "SELL",
-      "time": 1798455600,
-      "entry": 3598.77604,
-      "sl": 3603.77604,
-      "tp1": 3593.77604,
-      "beSL": 3597.77604,
-      "tp": 3588.77604,
-      "beMoved": true,
-      "warnedBad": false
-    },
-    {
-      "id": "LIM|SELL|1798458300|359910",
-      "source": "LIMIT",
-      "tag": "PreLimit+Fibo618",
-      "dir": "SELL",
-      "time": 1798458300,
-      "entry": 3599.1047032799997,
-      "sl": 3604.1047032799997,
-      "tp1": 3594.1047032799997,
-      "beSL": 3598.1047032799997,
-      "tp": 3589.1047032799997,
-      "beMoved": true,
-      "warnedBad": false
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "stats": {
     "tp": 1,
-    "be": 7,
+    "be": 10,
     "sl": 3,
-    "netPts": 200
+    "netPts": 500
   },
   "dailyStats": {
     "dateTH": "2026-12-28",
     "signals": 4,
     "tp": 1,
-    "be": 7,
+    "be": 10,
     "sl": 3,
-    "netPts": 200,
+    "netPts": 500,
     "reportSent": false
   },
   "htfCache": {
@@ -96,5 +53,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 19:18"
+  "lastUpdatedTH": "28 ธ.ค. 19:20"
 }

@@ -15,7 +15,8 @@
     "PRE|XAU/USD|SELL|1798|124890",
     "PRE|XAU/USD|SELL|1798|124891",
     "PRE|XAU/USD|SELL|1810|124891",
-    "PRE|XAU/USD|SELL|1801|124892"
+    "PRE|XAU/USD|SELL|1801|124892",
+    "PRE|XAU/USD|SELL|1800|124892"
   ],
   "activeTrades": [
     {
@@ -29,7 +30,7 @@
       "tp1": 3596.64438046,
       "beSL": 3600.64438046,
       "tp": 3591.64438046,
-      "beMoved": false,
+      "beMoved": true,
       "warnedBad": false
     },
     {
@@ -43,7 +44,7 @@
       "tp1": 3596.32038,
       "beSL": 3600.32038,
       "tp": 3591.32038,
-      "beMoved": false,
+      "beMoved": true,
       "warnedBad": false
     }
   ],
@@ -58,6 +59,17 @@
       "tp": 3610.84735,
       "createdAt": 1798434034,
       "createdBarTime": 1798433100
+    },
+    {
+      "dir": "SELL",
+      "tag": "PreLimit+Fibo618",
+      "entry": 3599.1047032799997,
+      "sl": 3604.1047032799997,
+      "tp1": 3594.1047032799997,
+      "beSL": 3598.1047032799997,
+      "tp": 3589.1047032799997,
+      "createdAt": 1798454426,
+      "createdBarTime": 1798453800
     }
   ],
   "stats": {
@@ -91,5 +103,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 17:00"
+  "lastUpdatedTH": "28 ธ.ค. 17:40"
 }

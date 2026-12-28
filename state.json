@@ -17,7 +17,8 @@
     "PRE|XAU/USD|SELL|1798|124891",
     "PRE|XAU/USD|SELL|1810|124891",
     "PRE|XAU/USD|SELL|1801|124892",
-    "PRE|XAU/USD|SELL|1800|124892"
+    "PRE|XAU/USD|SELL|1800|124892",
+    "PRE|XAU/USD|SELL|1800|124893"
   ],
   "activeTrades": [
     {
@@ -49,7 +50,19 @@
       "warnedBad": false
     }
   ],
-  "pendingLimits": [],
+  "pendingLimits": [
+    {
+      "dir": "SELL",
+      "tag": "PreLimit+Fibo618",
+      "entry": 3599.1047032799997,
+      "sl": 3604.1047032799997,
+      "tp1": 3594.1047032799997,
+      "beSL": 3598.1047032799997,
+      "tp": 3589.1047032799997,
+      "createdAt": 1798459239,
+      "createdBarTime": 1798458300
+    }
+  ],
   "stats": {
     "tp": 1,
     "be": 7,
@@ -68,12 +81,12 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499571,
+    "h1Bucket": 499572,
     "biasH4": -1,
-    "h4Bucket": 124892
+    "h4Bucket": 124893
   },
   "newsCache": {
-    "bucket": 83261,
+    "bucket": 83262,
     "events": [
       {
         "title": "FOMC Meeting Minutes",
@@ -81,5 +94,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 18:20"
+  "lastUpdatedTH": "28 ธ.ค. 19:00"
 }

@@ -32,7 +32,7 @@
       "tp1": 3594.1047032799997,
       "beSL": 3598.1047032799997,
       "tp": 3589.1047032799997,
-      "beMoved": false,
+      "beMoved": true,
       "warnedBad": false
     },
     {
@@ -46,7 +46,7 @@
       "tp1": 3593.77604,
       "beSL": 3597.77604,
       "tp": 3588.77604,
-      "beMoved": false,
+      "beMoved": true,
       "warnedBad": false
     },
     {
@@ -60,7 +60,7 @@
       "tp1": 3594.1047032799997,
       "beSL": 3598.1047032799997,
       "tp": 3589.1047032799997,
-      "beMoved": false,
+      "beMoved": true,
       "warnedBad": false
     }
   ],
@@ -96,5 +96,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 19:05"
+  "lastUpdatedTH": "28 ธ.ค. 19:18"
 }

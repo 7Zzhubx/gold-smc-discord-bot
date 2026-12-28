@@ -22,6 +22,8 @@
   ],
   "activeTrades": [],
   "pendingLimits": [],
+  "tradeSeq": 14,
+  "lastClosed": null,
   "stats": {
     "tp": 1,
     "be": 10,
@@ -40,7 +42,7 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499572,
+    "h1Bucket": 499573,
     "biasH4": -1,
     "h4Bucket": 124893
   },
@@ -53,5 +55,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 19:20"
+  "lastUpdatedTH": "28 ธ.ค. 20:00"
 }

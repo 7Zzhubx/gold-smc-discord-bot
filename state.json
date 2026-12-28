@@ -3,7 +3,8 @@
     "XAU/USD|BUY|1798219800",
     "XAU/USD|BUY|1798407900",
     "XAU/USD|SELL|1798420500",
-    "XAU/USD|SELL|1798450200"
+    "XAU/USD|SELL|1798450200",
+    "XAU/USD|SELL|1798455600"
   ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873",
@@ -32,6 +33,20 @@
       "tp": 3589.1047032799997,
       "beMoved": false,
       "warnedBad": false
+    },
+    {
+      "id": "XAU/USD|SELL|1798455600",
+      "source": "SIGNAL",
+      "tag": "FIBO618+PA_Engulf",
+      "dir": "SELL",
+      "time": 1798455600,
+      "entry": 3598.77604,
+      "sl": 3603.77604,
+      "tp1": 3593.77604,
+      "beSL": 3597.77604,
+      "tp": 3588.77604,
+      "beMoved": false,
+      "warnedBad": false
     }
   ],
   "pendingLimits": [],
@@ -43,7 +58,7 @@
   },
   "dailyStats": {
     "dateTH": "2026-12-28",
-    "signals": 3,
+    "signals": 4,
     "tp": 1,
     "be": 7,
     "sl": 3,
@@ -66,5 +81,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 18:00"
+  "lastUpdatedTH": "28 ธ.ค. 18:20"
 }

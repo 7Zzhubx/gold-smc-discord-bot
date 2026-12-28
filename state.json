@@ -24,46 +24,28 @@
     "PRE|XAU/USD|SELL|1798|124893",
     "PRE|XAU/USD|SELL|1798|124894"
   ],
-  "activeTrades": [
-    {
-      "id": "LIM|SELL|1798473600|359653",
-      "seq": 18,
-      "source": "LIMIT",
-      "tag": "PreLimit+Fibo618",
-      "dir": "SELL",
-      "time": 1798473600,
-      "filledAtSec": 1798473926,
-      "entry": 3596.53352738,
-      "sl": 3601.53352738,
-      "tp1": 3591.53352738,
-      "beSL": 3595.53352738,
-      "tp": 3586.53352738,
-      "beMoved": true,
-      "warnedBad": false,
-      "beMovedTime": 1798474500
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "tradeSeq": 18,
   "lastClosed": {
     "dir": "SELL",
-    "entry": 3590.26422,
-    "closedAt": 1798472427,
-    "outcome": "SL"
+    "entry": 3596.53352738,
+    "closedAt": 1798476023,
+    "outcome": "TP2"
   },
   "stats": {
-    "tp": 1,
+    "tp": 2,
     "be": 10,
     "sl": 4,
-    "netPts": 0
+    "netPts": 1000
   },
   "dailyStats": {
     "dateTH": "2026-12-28",
     "signals": 6,
-    "tp": 1,
+    "tp": 2,
     "be": 10,
     "sl": 4,
-    "netPts": 0,
+    "netPts": 1000,
     "reportSent": true
   },
   "htfCache": {
@@ -82,5 +64,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "28 ธ.ค. 23:30"
+  "lastUpdatedTH": "28 ธ.ค. 23:40"
 }

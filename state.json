@@ -47,6 +47,7 @@
       "createdBarTime": 1798512300
     }
   ],
+  "pendingLimits": [],
   "tradeSeq": 27,
   "lastClosed": {
     "dir": "BUY",
@@ -72,7 +73,7 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499586,
+    "h1Bucket": 499587,
     "biasH4": -1,
     "h4Bucket": 124896
   },
@@ -85,5 +86,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "29 ธ.ค. 09:49"
+  "lastUpdatedTH": "29 ธ.ค. 10:00"
 }

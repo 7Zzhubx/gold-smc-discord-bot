@@ -36,12 +36,26 @@
     "PRE|XAU/USD|BUY|1797|124896",
     "PRE|XAU/USD|BUY|1802|124896",
     "PRE|XAU/USD|BUY|1803|124897",
-    "PRE|XAU/USD|BUY|1801|124897"
+    "PRE|XAU/USD|BUY|1801|124897",
+    "PRE|XAU/USD|BUY|1805|124897"
   ],
   "cancelledSeqs": [],
   "activeTrades": [],
-  "pendingLimits": [],
-  "tradeSeq": 32,
+  "pendingLimits": [
+    {
+      "seq": 33,
+      "dir": "BUY",
+      "tag": "PreLimit+OB",
+      "entry": 3610.23864,
+      "sl": 3605.23864,
+      "tp1": 3615.23864,
+      "beSL": 3611.23864,
+      "tp": 3620.23864,
+      "createdAt": 1798525481,
+      "createdBarTime": 1798524900
+    }
+  ],
+  "tradeSeq": 33,
   "lastClosed": {
     "dir": "BUY",
     "entry": 3605.36123,
@@ -80,6 +94,6 @@
     ]
   },
   "statsMessageId": "1587311539260493888",
-  "statsBoardHash": "{\"s\":[13,6,5,4800],\"d\":[\"2026-12-29\",9,3,4,1,3800],\"a\":[],\"p\":[],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "29 ธ.ค. 13:05"
+  "statsBoardHash": "{\"s\":[13,6,5,4800],\"d\":[\"2026-12-29\",9,3,4,1,3800],\"a\":[],\"p\":[[33,\"BUY\",3610.23864]],\"b\":[-1,-1]}",
+  "lastUpdatedTH": "29 ธ.ค. 13:24"
 }

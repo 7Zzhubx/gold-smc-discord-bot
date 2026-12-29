@@ -44,8 +44,9 @@
       "tp1": 3606.13796,
       "beSL": 3602.13796,
       "tp": 3611.13796,
-      "beMoved": false,
-      "warnedBad": false
+      "beMoved": true,
+      "warnedBad": false,
+      "beMovedTime": 1798505100
     }
   ],
   "pendingLimits": [],
@@ -87,5 +88,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "29 ธ.ค. 07:20"
+  "lastUpdatedTH": "29 ธ.ค. 07:55"
 }

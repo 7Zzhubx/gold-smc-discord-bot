@@ -88,12 +88,12 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499595,
+    "h1Bucket": 499596,
     "biasH4": -1,
-    "h4Bucket": 124898
+    "h4Bucket": 124899
   },
   "newsCache": {
-    "bucket": 83265,
+    "bucket": 83266,
     "events": [
       {
         "title": "FOMC Meeting Minutes",
@@ -103,5 +103,5 @@
   },
   "statsMessageId": "1587311539260493888",
   "statsBoardHash": "{\"s\":[14,6,7,3900],\"d\":[\"2026-12-29\",12,4,4,3,2900],\"a\":[],\"p\":[[39,\"SELL\",3596.73417]],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "29 ธ.ค. 18:20"
+  "lastUpdatedTH": "29 ธ.ค. 19:00"
 }

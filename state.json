@@ -69,8 +69,8 @@
       "tp": 3541.38859,
       "beMoved": true,
       "warnedBad": false,
-      "filledAtSec": 1798568125,
-      "beMovedTime": 1798569900
+      "beMovedTime": 1798569900,
+      "filledAtSec": 1798568125
     }
   ],
   "pendingLimits": [],
@@ -99,7 +99,7 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499602,
+    "h1Bucket": 499603,
     "biasH4": -1,
     "h4Bucket": 124900
   },
@@ -114,5 +114,5 @@
   },
   "statsMessageId": "1587508132685287638",
   "statsBoardHash": "{\"s\":[14,10,7,7900],\"d\":[\"2026-12-30\",2,0,1,0,1000],\"a\":[[44,\"SELL\",3551.38859,true]],\"p\":[],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "30 ธ.ค. 01:50"
+  "lastUpdatedTH": "30 ธ.ค. 02:00"
 }

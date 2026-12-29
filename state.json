@@ -35,22 +35,18 @@
   ],
   "activeTrades": [
     {
-      "id": "XAU/USD|BUY|1798510500",
       "seq": 27,
-      "source": "SIGNAL",
-      "tag": "SMC+BOS+Sweep+FVG+Fibo618+PA_Engulf",
       "dir": "BUY",
-      "time": 1798510500,
+      "tag": "SMC+BOS+Sweep+FVG+Fibo618+PA_Engulf",
       "entry": 3607.17015,
       "sl": 3602.17015,
       "tp1": 3612.17015,
       "beSL": 3608.17015,
       "tp": 3617.17015,
-      "beMoved": false,
-      "warnedBad": false
+      "createdAt": 1798512560,
+      "createdBarTime": 1798512300
     }
   ],
-  "pendingLimits": [],
   "tradeSeq": 27,
   "lastClosed": {
     "dir": "BUY",
@@ -89,5 +85,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "29 ธ.ค. 09:35"
+  "lastUpdatedTH": "29 ธ.ค. 09:49"
 }

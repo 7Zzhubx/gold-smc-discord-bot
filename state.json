@@ -38,48 +38,45 @@
     "PRE|XAU/USD|BUY|1802|124896",
     "PRE|XAU/USD|BUY|1803|124897",
     "PRE|XAU/USD|BUY|1801|124897",
-    "PRE|XAU/USD|BUY|1805|124897"
+    "PRE|XAU/USD|BUY|1805|124897",
+    "PRE|XAU/USD|BUY|1807|124898"
   ],
   "cancelledSeqs": [],
-  "activeTrades": [
+  "activeTrades": [],
+  "pendingLimits": [
     {
-      "id": "XAU/USD|BUY|1798531200",
-      "seq": 34,
-      "source": "SIGNAL",
-      "tag": "SMC+CHoCH+FVG+Fibo618+PA_Engulf",
+      "seq": 35,
       "dir": "BUY",
-      "time": 1798531200,
-      "entry": 3618.17074,
-      "sl": 3613.17074,
-      "tp1": 3623.17074,
-      "beSL": 3619.17074,
-      "tp": 3628.17074,
-      "beMoved": true,
-      "warnedBad": false,
-      "beMovedTime": 1798533000
+      "tag": "PreLimit+FVG",
+      "entry": 3613.10836,
+      "sl": 3608.10836,
+      "tp1": 3618.10836,
+      "beSL": 3614.10836,
+      "tp": 3623.10836,
+      "createdAt": 1798534539,
+      "createdBarTime": 1798533900
     }
   ],
-  "pendingLimits": [],
-  "tradeSeq": 34,
+  "tradeSeq": 35,
   "lastClosed": {
     "dir": "BUY",
-    "entry": 3605.36123,
-    "closedAt": 1798524327,
-    "outcome": "TP2"
+    "entry": 3618.17074,
+    "closedAt": 1798534538,
+    "outcome": "TP1_BE"
   },
   "stats": {
     "tp": 6,
-    "be": 13,
+    "be": 14,
     "sl": 5,
-    "netPts": 4800
+    "netPts": 4900
   },
   "dailyStats": {
     "dateTH": "2026-12-29",
     "signals": 10,
     "tp": 4,
-    "be": 3,
+    "be": 4,
     "sl": 1,
-    "netPts": 3800,
+    "netPts": 3900,
     "reportSent": false
   },
   "htfCache": {
@@ -99,6 +96,6 @@
     ]
   },
   "statsMessageId": "1587311539260493888",
-  "statsBoardHash": "{\"s\":[13,6,5,4800],\"d\":[\"2026-12-29\",10,3,4,1,3800],\"a\":[[34,\"BUY\",3618.17074,true]],\"p\":[],\"b\":[-1,0]}",
-  "lastUpdatedTH": "29 ธ.ค. 15:45"
+  "statsBoardHash": "{\"s\":[14,6,5,4900],\"d\":[\"2026-12-29\",10,4,4,1,3900],\"a\":[],\"p\":[[35,\"BUY\",3613.10836]],\"b\":[-1,0]}",
+  "lastUpdatedTH": "29 ธ.ค. 15:55"
 }

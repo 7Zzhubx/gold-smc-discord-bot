@@ -35,24 +35,7 @@
     "PRE|XAU/USD|BUY|1802|124896"
   ],
   "cancelledSeqs": [],
-  "activeTrades": [
-    {
-      "id": "HEALED|BUY|1798510500",
-      "seq": 27,
-      "source": "SIGNAL",
-      "tag": "SMC+BOS+Sweep+FVG+Fibo618+PA_Engulf",
-      "dir": "BUY",
-      "time": 1798510500,
-      "entry": 3607.17015,
-      "sl": 3602.17015,
-      "tp1": 3612.17015,
-      "beSL": 3608.17015,
-      "tp": 3617.17015,
-      "beMoved": true,
-      "warnedBad": false,
-      "beMovedTime": 1798513200
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [
     {
       "seq": 28,
@@ -70,23 +53,23 @@
   "tradeSeq": 28,
   "lastClosed": {
     "dir": "BUY",
-    "entry": 3601.13796,
-    "closedAt": 1798506321,
-    "outcome": "TP2"
+    "entry": 3607.17015,
+    "closedAt": 1798514427,
+    "outcome": "TP1_BE"
   },
   "stats": {
     "tp": 4,
-    "be": 11,
+    "be": 12,
     "sl": 5,
-    "netPts": 2600
+    "netPts": 2700
   },
   "dailyStats": {
     "dateTH": "2026-12-29",
     "signals": 5,
     "tp": 2,
-    "be": 1,
+    "be": 2,
     "sl": 1,
-    "netPts": 1600,
+    "netPts": 1700,
     "reportSent": false
   },
   "htfCache": {
@@ -105,5 +88,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "29 ธ.ค. 10:10"
+  "lastUpdatedTH": "29 ธ.ค. 10:20"
 }

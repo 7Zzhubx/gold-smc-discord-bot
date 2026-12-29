@@ -8,7 +8,8 @@
     "XAU/USD|SELL|1798470900",
     "XAU/USD|SELL|1798478100",
     "XAU/USD|SELL|1798485300",
-    "XAU/USD|BUY|1798498800"
+    "XAU/USD|BUY|1798498800",
+    "XAU/USD|BUY|1798510500"
   ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873",
@@ -32,9 +33,25 @@
     "PRE|XAU/USD|BUY|1799|124896",
     "PRE|XAU/USD|BUY|1797|124896"
   ],
-  "activeTrades": [],
+  "activeTrades": [
+    {
+      "id": "XAU/USD|BUY|1798510500",
+      "seq": 27,
+      "source": "SIGNAL",
+      "tag": "SMC+BOS+Sweep+FVG+Fibo618+PA_Engulf",
+      "dir": "BUY",
+      "time": 1798510500,
+      "entry": 3607.17015,
+      "sl": 3602.17015,
+      "tp1": 3612.17015,
+      "beSL": 3608.17015,
+      "tp": 3617.17015,
+      "beMoved": false,
+      "warnedBad": false
+    }
+  ],
   "pendingLimits": [],
-  "tradeSeq": 26,
+  "tradeSeq": 27,
   "lastClosed": {
     "dir": "BUY",
     "entry": 3601.13796,
@@ -49,7 +66,7 @@
   },
   "dailyStats": {
     "dateTH": "2026-12-29",
-    "signals": 4,
+    "signals": 5,
     "tp": 2,
     "be": 1,
     "sl": 1,
@@ -72,5 +89,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "29 ธ.ค. 09:30"
+  "lastUpdatedTH": "29 ธ.ค. 09:35"
 }

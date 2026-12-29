@@ -13,7 +13,8 @@
     "XAU/USD|BUY|1798515900",
     "XAU/USD|BUY|1798521300",
     "XAU/USD|BUY|1798531200",
-    "XAU/USD|BUY|1798537500"
+    "XAU/USD|BUY|1798537500",
+    "XAU/USD|SELL|1798551000"
   ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873",
@@ -63,12 +64,27 @@
       "tp": 3586.73417,
       "beMoved": true,
       "warnedBad": false,
-      "filledAtSec": 1798551326,
-      "beMovedTime": 1798551000
+      "beMovedTime": 1798551000,
+      "filledAtSec": 1798551326
+    },
+    {
+      "id": "XAU/USD|SELL|1798551000",
+      "seq": 40,
+      "source": "SIGNAL",
+      "tag": "SMC+CHoCH+FVG",
+      "dir": "SELL",
+      "time": 1798551000,
+      "entry": 3590.88115,
+      "sl": 3595.88115,
+      "tp1": 3585.88115,
+      "beSL": 3589.88115,
+      "tp": 3580.88115,
+      "beMoved": false,
+      "warnedBad": false
     }
   ],
   "pendingLimits": [],
-  "tradeSeq": 39,
+  "tradeSeq": 40,
   "lastClosed": {
     "dir": "BUY",
     "entry": 3611.22374,
@@ -83,7 +99,7 @@
   },
   "dailyStats": {
     "dateTH": "2026-12-29",
-    "signals": 13,
+    "signals": 14,
     "tp": 4,
     "be": 4,
     "sl": 3,
@@ -107,6 +123,6 @@
     ]
   },
   "statsMessageId": "1587311539260493888",
-  "statsBoardHash": "{\"s\":[14,6,7,3900],\"d\":[\"2026-12-29\",13,4,4,3,2900],\"a\":[[39,\"SELL\",3596.73417,true]],\"p\":[],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "29 ธ.ค. 20:45"
+  "statsBoardHash": "{\"s\":[14,6,7,3900],\"d\":[\"2026-12-29\",14,4,4,3,2900],\"a\":[[39,\"SELL\",3596.73417,true],[40,\"SELL\",3590.88115,false]],\"p\":[],\"b\":[-1,-1]}",
+  "lastUpdatedTH": "29 ธ.ค. 20:50"
 }

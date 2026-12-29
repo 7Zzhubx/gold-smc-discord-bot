@@ -47,14 +47,15 @@
       "tag": "SMC+BOS+OB+Fibo618",
       "dir": "BUY",
       "time": 1798522200,
-      "filledAtSec": 1798523128,
       "entry": 3605.36123,
       "sl": 3600.36123,
       "tp1": 3610.36123,
       "beSL": 3606.36123,
       "tp": 3615.36123,
-      "beMoved": false,
-      "warnedBad": false
+      "beMoved": true,
+      "warnedBad": false,
+      "filledAtSec": 1798523128,
+      "beMovedTime": 1798523100
     }
   ],
   "pendingLimits": [],
@@ -97,6 +98,6 @@
     ]
   },
   "statsMessageId": "1587311539260493888",
-  "statsBoardHash": "{\"s\":[13,5,5,3800],\"d\":[\"2026-12-29\",9,3,3,1,2800],\"a\":[[32,\"BUY\",3605.36123,false]],\"p\":[],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "29 ธ.ค. 12:45"
+  "statsBoardHash": "{\"s\":[13,5,5,3800],\"d\":[\"2026-12-29\",9,3,3,1,2800],\"a\":[[32,\"BUY\",3605.36123,true]],\"p\":[],\"b\":[-1,-1]}",
+  "lastUpdatedTH": "29 ธ.ค. 12:55"
 }

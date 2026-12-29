@@ -61,14 +61,15 @@
       "tag": "PreLimit+FVG",
       "dir": "SELL",
       "time": 1798564500,
-      "filledAtSec": 1798564825,
       "entry": 3558.33897,
       "sl": 3563.33897,
       "tp1": 3553.33897,
       "beSL": 3557.33897,
       "tp": 3548.33897,
-      "beMoved": false,
-      "warnedBad": false
+      "beMoved": true,
+      "warnedBad": false,
+      "filledAtSec": 1798564825,
+      "beMovedTime": 1798565400
     }
   ],
   "pendingLimits": [],
@@ -111,6 +112,6 @@
     ]
   },
   "statsMessageId": "1587508132685287638",
-  "statsBoardHash": "{\"s\":[14,9,7,6900],\"d\":[\"2026-12-30\",1,0,0,0,0],\"a\":[[43,\"SELL\",3558.33897,false]],\"p\":[],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "30 ธ.ค. 00:20"
+  "statsBoardHash": "{\"s\":[14,9,7,6900],\"d\":[\"2026-12-30\",1,0,0,0,0],\"a\":[[43,\"SELL\",3558.33897,true]],\"p\":[],\"b\":[-1,-1]}",
+  "lastUpdatedTH": "30 ธ.ค. 00:40"
 }

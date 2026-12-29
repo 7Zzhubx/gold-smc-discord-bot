@@ -60,14 +60,14 @@
       "tag": "PreLimit+FVG",
       "dir": "SELL",
       "time": 1798560000,
-      "filledAtSec": 1798560628,
       "entry": 3564.80821,
       "sl": 3569.80821,
       "tp1": 3559.80821,
       "beSL": 3563.80821,
       "tp": 3554.80821,
       "beMoved": false,
-      "warnedBad": false
+      "warnedBad": false,
+      "filledAtSec": 1798560628
     }
   ],
   "pendingLimits": [],
@@ -91,7 +91,7 @@
     "be": 4,
     "sl": 3,
     "netPts": 4900,
-    "reportSent": false
+    "reportSent": true
   },
   "htfCache": {
     "symbol": "XAU/USD",
@@ -109,7 +109,7 @@
       }
     ]
   },
-  "statsMessageId": "1587311539260493888",
+  "statsMessageId": "1587508132685287638",
   "statsBoardHash": "{\"s\":[14,8,7,5900],\"d\":[\"2026-12-29\",15,4,6,3,4900],\"a\":[[42,\"SELL\",3564.80821,false]],\"p\":[],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "29 ธ.ค. 23:10"
+  "lastUpdatedTH": "29 ธ.ค. 23:30"
 }

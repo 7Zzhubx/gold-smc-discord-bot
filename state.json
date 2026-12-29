@@ -35,21 +35,25 @@
     "PRE|XAU/USD|BUY|1802|124896"
   ],
   "cancelledSeqs": [],
-  "activeTrades": [],
-  "pendingLimits": [
+  "activeTrades": [
     {
+      "id": "LIM|BUY|1798515000|360302",
       "seq": 28,
-      "dir": "BUY",
+      "source": "LIMIT",
       "tag": "PreLimit+Fibo618",
+      "dir": "BUY",
+      "time": 1798515000,
+      "filledAtSec": 1798515416,
       "entry": 3603.0182438799998,
       "sl": 3598.0182438799998,
       "tp1": 3608.0182438799998,
       "beSL": 3604.0182438799998,
       "tp": 3613.0182438799998,
-      "createdAt": 1798513825,
-      "createdBarTime": 1798513200
+      "beMoved": false,
+      "warnedBad": false
     }
   ],
+  "pendingLimits": [],
   "tradeSeq": 28,
   "lastClosed": {
     "dir": "BUY",
@@ -65,7 +69,7 @@
   },
   "dailyStats": {
     "dateTH": "2026-12-29",
-    "signals": 5,
+    "signals": 6,
     "tp": 2,
     "be": 2,
     "sl": 1,
@@ -90,5 +94,5 @@
   },
   "statsMessageId": "1587311539260493888",
   "statsBoardHash": "{\"s\":[12,4,5,2700],\"d\":[\"2026-12-29\",5,2,2,1,1700],\"a\":[],\"p\":[[28,\"BUY\",3603.0182438799998]],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "29 ธ.ค. 10:29"
+  "lastUpdatedTH": "29 ธ.ค. 10:36"
 }

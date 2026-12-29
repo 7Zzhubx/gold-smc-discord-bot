@@ -54,8 +54,9 @@
       "tp1": 3623.17074,
       "beSL": 3619.17074,
       "tp": 3628.17074,
-      "beMoved": false,
-      "warnedBad": false
+      "beMoved": true,
+      "warnedBad": false,
+      "beMovedTime": 1798533000
     }
   ],
   "pendingLimits": [],
@@ -98,6 +99,6 @@
     ]
   },
   "statsMessageId": "1587311539260493888",
-  "statsBoardHash": "{\"s\":[13,6,5,4800],\"d\":[\"2026-12-29\",10,3,4,1,3800],\"a\":[[34,\"BUY\",3618.17074,false]],\"p\":[],\"b\":[-1,0]}",
-  "lastUpdatedTH": "29 ธ.ค. 15:20"
+  "statsBoardHash": "{\"s\":[13,6,5,4800],\"d\":[\"2026-12-29\",10,3,4,1,3800],\"a\":[[34,\"BUY\",3618.17074,true]],\"p\":[],\"b\":[-1,0]}",
+  "lastUpdatedTH": "29 ธ.ค. 15:45"
 }

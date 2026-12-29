@@ -12,13 +12,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'เลือกโหมดการทำงาน (test = ส่งข้อความทดสอบเข้าดิส, scan = สแกนกราฟทันที)'
+        description: 'เลือกโหมด (scan = สแกนกราฟ, stats = รีเฟรชบอร์ด Win Rate, test = ทดสอบแจ้งเตือน)'
         required: true
-        default: 'test'
+        default: 'scan'
         type: choice
         options:
-          - test
           - scan
+          - stats
+          - test
 
 permissions:
   contents: write
@@ -48,9 +49,10 @@ jobs:
           git fetch origin main
           git reset --hard origin/main
 
-      - name: Run SMC v2.44 Scanner (5-Min + Mode B)
+      - name: Run SMC v2.45 Scanner (5-Min + Mode B + Live Win Rate Board)
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_STATS_WEBHOOK: ${{ secrets.DISCORD_STATS_WEBHOOK }}
           TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}
           BOT_MODE: ${{ github.event.inputs.mode || 'scan' }}
         run: node bot.js

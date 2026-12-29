@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.44 — 24/7 Cloud Discord Signal Bot (Mode B + Stale-Run Anti-Duplicate + Self-Heal)
+// SMC + Fibo v2.45 — 24/7 Cloud Discord Signal Bot (Mode B + Dedicated Live Win Rate Board Channel!)
 // Zero npm dependencies! Runs every 5 minutes via cron-job.org -> GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
@@ -116,6 +116,8 @@ function loadState() {
         dailyStats,
         htfCache: raw.htfCache || null,
         newsCache: raw.newsCache || null,
+        statsMessageId: raw.statsMessageId || null,
+        statsBoardHash: raw.statsBoardHash || null,
         lastUpdatedTH: raw.lastUpdatedTH || null,
         _repaired: repaired,
       };
@@ -135,6 +137,8 @@ function loadState() {
     dailyStats: null,
     htfCache: null,
     newsCache: null,
+    statsMessageId: null,
+    statsBoardHash: null,
     lastUpdatedTH: null,
     _repaired: false,
   };
@@ -153,6 +157,8 @@ function saveState(st) {
     dailyStats: st.dailyStats || null,
     htfCache: st.htfCache || null,
     newsCache: st.newsCache || null,
+    statsMessageId: st.statsMessageId || null,
+    statsBoardHash: st.statsBoardHash || null,
     lastUpdatedTH: formatTHTime(Math.floor(Date.now() / 1000)),
   };
   fs.writeFileSync(STATE_PATH, JSON.stringify(payload, null, 2) + "\n", "utf8");
@@ -1145,7 +1151,7 @@ async function sendTestAlert(webhookUrl, symbol, useTD) {
   });
 }
 
-async function maybeSendDailySummary(state, symbol, webhookUrl) {
+async function maybeSendDailySummary(state, symbol, webhookUrl, statsWebhookUrl = "") {
   const { th } = ensureDailyStats(state);
   const d = state.dailyStats;
 
@@ -1171,7 +1177,8 @@ async function maybeSendDailySummary(state, symbol, webhookUrl) {
       ? "วันนี้ยังไม่มีออเดอร์ปิดผลครับ"
       : `รวมสุทธิวันนี้: **${sign}${d.netPts.toLocaleString()} จุด** (\`${sign}$${usdMove}\` · ~${sign}$${usdMove} ต่อ 0.01 lot)`;
 
-  await sendDiscord(webhookUrl, {
+  const targetWebhook = statsWebhookUrl || webhookUrl;
+  await sendDiscord(targetWebhook, {
     username: "SMC 24/7 Cloud Bot",
     embeds: [
       {
@@ -1201,7 +1208,7 @@ async function maybeSendDailySummary(state, symbol, webhookUrl) {
             inline: false,
           },
         ],
-        footer: { text: `SMC v2.43 Daily Report (23:30 น.) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
+        footer: { text: `SMC v2.45 Daily Report (23:30 น.) • เวลาไทย ${formatTHTime(Math.floor(Date.now() / 1000))}` },
       },
     ],
   });
@@ -1209,6 +1216,185 @@ async function maybeSendDailySummary(state, symbol, webhookUrl) {
   d.reportSent = true;
   console.log(`SENT DAILY SUMMARY (${th.dateTH}): TP1=${tp1Today}, TP2=${tp2Today}, SL=${d.sl}, Net=${sign}${d.netPts}pts, Win=${winRate}%/Loss=${lossRate}%`);
   return true;
+}
+
+// =========================================================================
+// Dedicated Live Win Rate Board Channel (Mode A: Single Auto-Updating Card!)
+// Uses Discord Webhook POST ?wait=true -> PATCH /messages/{id} (Zero Spam!)
+// =========================================================================
+function buildWinRateBar(winRate, hasTrades) {
+  if (!hasTrades) return "⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜";
+  const green = Math.max(0, Math.min(10, Math.round(winRate / 10)));
+  return "🟩".repeat(green) + "🟥".repeat(10 - green);
+}
+
+async function upsertLiveStatsBoard(state, symbol, statsWebhookUrl, opts = {}) {
+  if (!statsWebhookUrl) return false;
+  const { livePrice = null, biasH4 = 0, biasH1 = 0, forceRecreate = false, forceUpdate = false } = opts;
+  const ptUnit = getFixedPointUnit(symbol);
+  const nowSec = Math.floor(Date.now() / 1000);
+  const { th } = ensureDailyStats(state);
+
+  const s = state.stats || { tp: 0, be: 0, sl: 0, netPts: 0 };
+  const tp1All = Number(s.be) || 0;
+  const tp2All = Number(s.tp) || 0;
+  const slAll = Number(s.sl) || 0;
+  const winsAll = tp1All + tp2All;
+  const totalAll = winsAll + slAll;
+  const winRateAll = totalAll > 0 ? Math.round((winsAll / totalAll) * 100) : 0;
+  const lossRateAll = totalAll > 0 ? 100 - winRateAll : 0;
+  const tp2RateAll = totalAll > 0 ? Math.round((tp2All / totalAll) * 100) : 0;
+  const signAll = s.netPts >= 0 ? "+" : "";
+  const usdAll = (s.netPts / 100).toFixed(2);
+
+  const d = state.dailyStats;
+  const tp1Day = Number(d.be) || 0;
+  const tp2Day = Number(d.tp) || 0;
+  const slDay = Number(d.sl) || 0;
+  const winsDay = tp1Day + tp2Day;
+  const closedDay = winsDay + slDay;
+  const winRateDay = closedDay > 0 ? Math.round((winsDay / closedDay) * 100) : 0;
+  const lossRateDay = closedDay > 0 ? 100 - winRateDay : 0;
+  const signDay = d.netPts >= 0 ? "+" : "";
+  const usdDay = (d.netPts / 100).toFixed(2);
+
+  const active = Array.isArray(state.activeTrades) ? state.activeTrades : [];
+  const pending = Array.isArray(state.pendingLimits) ? state.pendingLimits : [];
+
+  // Structural hash (ignores pure price ticks so we don't spam git commits when nothing structural changed)
+  const structuralHash = JSON.stringify({
+    s: [tp1All, tp2All, slAll, s.netPts],
+    d: [d.dateTH, d.signals, tp1Day, tp2Day, slDay, d.netPts],
+    a: active.map((t) => [t.seq, t.dir, t.entry, Boolean(t.beMoved)]),
+    p: pending.map((p) => [p.seq, p.dir, p.entry]),
+    b: [biasH4, biasH1],
+  });
+
+  const structuralChanged = structuralHash !== state.statsBoardHash;
+  const shouldPushToDiscord = forceRecreate || forceUpdate || !state.statsMessageId || structuralChanged || active.length > 0;
+  if (!shouldPushToDiscord) return false;
+
+  const activeLines = [];
+  for (const tr of active) {
+    const isBuy = tr.dir === "BUY";
+    let floatTxt = "";
+    if (livePrice != null && Number.isFinite(livePrice)) {
+      const pts = Math.round(((isBuy ? livePrice - tr.entry : tr.entry - livePrice)) / ptUnit);
+      floatTxt = ` | ตอนนี้ **${pts >= 0 ? "+" : ""}${pts} จุด**`;
+    }
+    const statusTxt = tr.beMoved ? `🔓 ผ่าน TP1 แล้ว (กันทุน \`${fmt(tr.beSL, symbol)}\`)` : `🔒 ลุ้น TP1 \`${fmt(tr.tp1, symbol)}\``;
+    activeLines.push(`• **[ไม้ #${tr.seq || "?"}] ${tr.dir} @ \`${fmt(tr.entry, symbol)}\`**${floatTxt}\n  └ ${statusTxt}`);
+  }
+  for (const pl of pending) {
+    activeLines.push(
+      `• **⏳ [แผน #${pl.seq || "?"}] รอเกี่ยว ${pl.dir} LIMIT @ \`${fmt(pl.entry, symbol)}\`** *(SL \`${fmt(pl.sl, symbol)}\` | TP2 \`${fmt(pl.tp, symbol)}\`)*`
+    );
+  }
+  if (!activeLines.length) {
+    activeLines.push("💤 ยังไม่มีออเดอร์เปิดอยู่ — กำลังรอจังหวะ SMC คมๆ *(Gate: ปลดล็อกพร้อมเข้า)*");
+  }
+
+  const color = s.netPts > 0 ? 0x22c55e : s.netPts < 0 ? 0xef4444 : 0xf5c542;
+  const payload = {
+    username: "SMC Win Rate Board",
+    embeds: [
+      {
+        title: `📊 บอร์ดสถิติ & Win Rate สด · ${symbol} (Mode B)`,
+        description: [
+          `${buildWinRateBar(winRateAll, totalAll > 0)}  **ชนะ ${winRateAll}%** | **แพ้ ${lossRateAll}%**`,
+          `💰 **กำไรสะสมสุทธิ**: **${signAll}${s.netPts.toLocaleString()} จุด** (\`${signAll}$${usdAll}\` · ~${signAll}$${usdAll} ต่อ 0.01 lot)`,
+        ].join("\n"),
+        color,
+        fields: [
+          {
+            name: `🏅 สถิติสะสมทั้งหมด (${totalAll} ไม้ปิดผล)`,
+            value: [
+              `🏆 **TP2 (+1,000 จุด)**: \`${tp2All} ไม้\` (${tp2RateAll}%) | 🎯 **TP1 (+500/กันทุน)**: \`${tp1All} ไม้\` | 🛑 **SL (-500 จุด)**: \`${slAll} ไม้\``,
+              `✅ **รวมชนะทั้งหมด**: **${winsAll} ไม้ (${winRateAll}%)** | ❌ **แพ้**: **${slAll} ไม้ (${lossRateAll}%)**`,
+            ].join("\n"),
+            inline: false,
+          },
+          {
+            name: `📅 ผลงานวันนี้ (${th.dateDisplayTH})`,
+            value:
+              closedDay > 0
+                ? [
+                    `✅ **ชนะ ${winsDay} ไม้ (${winRateDay}%)** | ❌ **แพ้ ${slDay} ไม้ (${lossRateDay}%)** | รวม **${signDay}${d.netPts.toLocaleString()} จุด** (\`${signDay}$${usdDay}\`)`,
+                    `🏆 TP2 \`${tp2Day}\` | 🎯 TP1 \`${tp1Day}\` | 🛑 SL \`${slDay}\` | ซิกเข้าวันนี้ \`${d.signals} ไม้\``,
+                  ].join("\n")
+                : `ยังไม่มีไม้ปิดผลวันนี้ *(ซิกเข้าวันนี้: \`${d.signals} ไม้\`)*`,
+            inline: false,
+          },
+          {
+            name: "⚡ สถานะออเดอร์ & แผนตอนนี้",
+            value: activeLines.join("\n"),
+            inline: false,
+          },
+          { name: "📈 เทรนด์ใหญ่", value: `H4: ${biasLabel(biasH4)} | H1: ${biasLabel(biasH1)}`, inline: true },
+          { name: "💵 ราคาทองล่าสุด", value: livePrice != null ? `**${fmt(livePrice, symbol)}**` : "--", inline: true },
+        ],
+        footer: {
+          text: `SMC v2.45 Live Win Rate Board (อัปเดตกล่องเดียวไม่รกแชท) • ล่าสุด ${formatTHTime(nowSec)} น.`,
+        },
+      },
+    ],
+  };
+
+  const baseUrl = statsWebhookUrl.split("?")[0].replace(/\/+$/, "");
+
+  try {
+    // At 23:30 daily rollover (forceRecreate), delete old board so fresh board sits right at bottom!
+    if (forceRecreate && state.statsMessageId) {
+      await fetch(`${baseUrl}/messages/${state.statsMessageId}`, { method: "DELETE" }).catch(() => {});
+      state.statsMessageId = null;
+    }
+
+    if (state.statsMessageId) {
+      const res = await fetch(`${baseUrl}/messages/${state.statsMessageId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        console.log(`UPDATED LIVE WIN RATE BOARD (PATCH msg ${state.statsMessageId}).`);
+        if (structuralChanged) {
+          state.statsBoardHash = structuralHash;
+          return true;
+        }
+        return false;
+      }
+      if (res.status === 404) {
+        console.warn(`Live stats board message ${state.statsMessageId} was deleted — recreating fresh board...`);
+        state.statsMessageId = null;
+      } else {
+        const txt = await res.text().catch(() => "");
+        console.warn(`Live stats board PATCH HTTP ${res.status}: ${txt}`);
+        return false;
+      }
+    }
+
+    // Create initial (or recreated) Live Board message with ?wait=true to capture message.id!
+    const postRes = await fetch(`${baseUrl}?wait=true`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!postRes.ok) {
+      const txt = await postRes.text().catch(() => "");
+      console.warn(`Live stats board POST HTTP ${postRes.status}: ${txt}`);
+      return false;
+    }
+    const created = await postRes.json();
+    if (created && created.id) {
+      state.statsMessageId = String(created.id);
+      state.statsBoardHash = structuralHash;
+      console.log(`CREATED LIVE WIN RATE BOARD (msg ${state.statsMessageId}).`);
+      return true;
+    }
+  } catch (err) {
+    console.warn(`Live stats board sync skipped (${err.message}).`);
+  }
+  return false;
 }
 
 function formatScoreboard(stats) {
@@ -1687,6 +1873,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
 // =========================================================================
 async function main() {
   const webhookUrl = (process.env.DISCORD_WEBHOOK || "").trim();
+  const statsWebhookUrl = (process.env.DISCORD_STATS_WEBHOOK || "").trim();
   const tdKey = (process.env.TWELVEDATA_KEY || "").trim();
   const useTD = Boolean(tdKey);
   const symbol = (process.env.SYMBOL || (useTD ? "XAU/USD" : "PAXGUSDT")).trim();
@@ -1697,8 +1884,33 @@ async function main() {
     process.exit(1);
   }
 
+  if (MODE === "stats") {
+    if (!statsWebhookUrl) {
+      console.error("ERROR: DISCORD_STATS_WEBHOOK is not set in GitHub Secrets.");
+      process.exit(1);
+    }
+    const st = loadState();
+    ensureDailyStats(st);
+    let livePrice = null;
+    try {
+      const m15Quick = useTD ? await fetchTwelveData(symbol, "15min", 5, tdKey) : await fetchBinance(symbol, "15m", 5);
+      if (m15Quick && m15Quick.length) livePrice = m15Quick[m15Quick.length - 1].close;
+    } catch {}
+    const biasH4 = st.htfCache ? st.htfCache.biasH4 : 0;
+    const biasH1 = st.htfCache ? st.htfCache.biasH1 : 0;
+    const boardChanged = await upsertLiveStatsBoard(st, symbol, statsWebhookUrl, {
+      livePrice,
+      biasH4,
+      biasH1,
+      forceUpdate: true,
+    });
+    if (boardChanged || st._repaired) saveState(st);
+    console.log("Live Win Rate Board refreshed successfully!");
+    return;
+  }
+
   if (MODE === "test") {
-    console.log(`Sending v2.43 (Mode B + Limit Cancel + Rollover Guard) test Discord alert for ${symbol}...`);
+    console.log(`Sending v2.45 (Mode B + Live Win Rate Board) test Discord alert for ${symbol}...`);
     await sendTestAlert(webhookUrl, symbol, useTD);
     console.log("Test alert sent successfully!");
     return;
@@ -1711,7 +1923,7 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.44 Mode B + Anti-Stale-Duplicate + Self-Heal · 5m) via ${
+    `Scanning ${symbol} (v2.45 Mode B + Live Win Rate Board · 5m) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );
@@ -1751,13 +1963,23 @@ async function main() {
   const tradeUpdated = await checkActiveTrades(state, m15, rsi, ema20, symbol, webhookUrl);
   if (tradeUpdated) changed = true;
 
+  const lastClosedIdx = m15.length - 2;
+  const livePrice = m15[m15.length - 1] ? m15[m15.length - 1].close : m15[lastClosedIdx].close;
+
   // 2A. Pause NEW entry signals within ±30 min of USD High-Impact News!
   if (newsInfo.blockedEvent && !FORCE_SEND) {
     console.log(
       `PAUSED NEW SIGNALS: USD High-Impact News "${newsInfo.blockedEvent.title}" (${newsInfo.blockedEvent.diffMin} min from now).`
     );
-    const sentDailyDuringNews = await maybeSendDailySummary(state, symbol, webhookUrl);
+    const sentDailyDuringNews = await maybeSendDailySummary(state, symbol, webhookUrl, statsWebhookUrl);
     if (sentDailyDuringNews) changed = true;
+    const boardChangedNews = await upsertLiveStatsBoard(state, symbol, statsWebhookUrl, {
+      livePrice,
+      biasH4,
+      biasH1,
+      forceRecreate: sentDailyDuringNews,
+    });
+    if (boardChangedNews) changed = true;
     if (changed) saveState(state);
     return;
   }
@@ -1767,6 +1989,8 @@ async function main() {
     console.log(
       `PAUSED NEW SIGNALS: Daily Rollover Window (03:45–06:00 TH, wide gold spreads). Active trades (${state.activeTrades.length}) still tracked.`
     );
+    const boardChangedRoll = await upsertLiveStatsBoard(state, symbol, statsWebhookUrl, { livePrice, biasH4, biasH1 });
+    if (boardChangedRoll) changed = true;
     if (changed) saveState(state);
     return;
   }
@@ -1775,8 +1999,6 @@ async function main() {
   const nowSec = Math.floor(Date.now() / 1000);
   const signals = scanSignals(m15, ema20, ema50, rsi, atr, { symbol, biasH4, biasH1 });
   const latestSig = signals.length ? signals[signals.length - 1] : null;
-  const lastClosedIdx = m15.length - 2;
-  const livePrice = m15[m15.length - 1] ? m15[m15.length - 1].close : m15[lastClosedIdx].close;
   const ptUnit = getFixedPointUnit(symbol);
   let sentEntryNow = false;
   const baseGate = canOpenNewEntryAt(state, null, ptUnit);
@@ -2036,9 +2258,18 @@ async function main() {
     }
   }
 
-  // 5. Daily Summary Report at 23:30 TH (Mon-Fri) with TP / BE / SL / Net Points / Win Rate!
-  const sentDaily = await maybeSendDailySummary(state, symbol, webhookUrl);
+  // 5. Daily Summary Report at 23:30 TH (Mon-Fri) -> goes to Win Rate channel if configured (else main channel)
+  const sentDaily = await maybeSendDailySummary(state, symbol, webhookUrl, statsWebhookUrl);
   if (sentDaily) changed = true;
+
+  // 6. Sync Live Win Rate Board (Mode A: single auto-updating embed in dedicated Win Rate channel!)
+  const boardChanged = await upsertLiveStatsBoard(state, symbol, statsWebhookUrl, {
+    livePrice,
+    biasH4,
+    biasH1,
+    forceRecreate: sentDaily,
+  });
+  if (boardChanged) changed = true;
 
   if (changed) {
     saveState(state);

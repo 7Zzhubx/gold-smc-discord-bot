@@ -54,8 +54,8 @@
       "tp": 3615.36123,
       "beMoved": true,
       "warnedBad": false,
-      "filledAtSec": 1798523128,
-      "beMovedTime": 1798523100
+      "beMovedTime": 1798523100,
+      "filledAtSec": 1798523128
     }
   ],
   "pendingLimits": [],
@@ -84,12 +84,12 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499589,
+    "h1Bucket": 499590,
     "biasH4": -1,
     "h4Bucket": 124897
   },
   "newsCache": {
-    "bucket": 83264,
+    "bucket": 83265,
     "events": [
       {
         "title": "FOMC Meeting Minutes",
@@ -99,5 +99,5 @@
   },
   "statsMessageId": "1587311539260493888",
   "statsBoardHash": "{\"s\":[13,5,5,3800],\"d\":[\"2026-12-29\",9,3,3,1,2800],\"a\":[[32,\"BUY\",3605.36123,true]],\"p\":[],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "29 ธ.ค. 12:55"
+  "lastUpdatedTH": "29 ธ.ค. 13:00"
 }

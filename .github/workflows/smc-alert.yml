@@ -52,7 +52,7 @@ jobs:
       - name: Run SMC v2.45 Scanner (5-Min + Mode B + Live Win Rate Board)
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-          DISCORD_STATS_WEBHOOK: ${{ secrets.DISCORD_STATS_WEBHOOK }}
+          DISCORD_STATS_WEBHOOK: ${{ secrets.DISCORD_STATS_WEBHOOK || secrets.WINRATE }}
           TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}
           BOT_MODE: ${{ github.event.inputs.mode || 'scan' }}
         run: node bot.js

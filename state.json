@@ -30,46 +30,28 @@
     "PRE|XAU/USD|BUY|1795|124895",
     "PRE|XAU/USD|BUY|1801|124896"
   ],
-  "activeTrades": [
-    {
-      "id": "LIM|BUY|1798503300|360114",
-      "seq": 24,
-      "source": "LIMIT",
-      "tag": "PreLimit+FVG",
-      "dir": "BUY",
-      "time": 1798503300,
-      "filledAtSec": 1798503624,
-      "entry": 3601.13796,
-      "sl": 3596.13796,
-      "tp1": 3606.13796,
-      "beSL": 3602.13796,
-      "tp": 3611.13796,
-      "beMoved": true,
-      "warnedBad": false,
-      "beMovedTime": 1798505100
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "tradeSeq": 24,
   "lastClosed": {
     "dir": "BUY",
-    "entry": 3595.61175,
-    "closedAt": 1798501537,
+    "entry": 3601.13796,
+    "closedAt": 1798506321,
     "outcome": "TP2"
   },
   "stats": {
-    "tp": 3,
+    "tp": 4,
     "be": 11,
     "sl": 5,
-    "netPts": 1600
+    "netPts": 2600
   },
   "dailyStats": {
     "dateTH": "2026-12-29",
     "signals": 4,
-    "tp": 1,
+    "tp": 2,
     "be": 1,
     "sl": 1,
-    "netPts": 600,
+    "netPts": 1600,
     "reportSent": false
   },
   "htfCache": {
@@ -88,5 +70,5 @@
       }
     ]
   },
-  "lastUpdatedTH": "29 ธ.ค. 08:00"
+  "lastUpdatedTH": "29 ธ.ค. 08:05"
 }

@@ -48,23 +48,11 @@
     "PRE|XAU/USD|SELL|1791|124899"
   ],
   "cancelledSeqs": [
-    "SEQ_38"
+    "SEQ_38",
+    "SEQ_41"
   ],
   "activeTrades": [],
-  "pendingLimits": [
-    {
-      "seq": 41,
-      "dir": "SELL",
-      "tag": "PreLimit+FVG",
-      "entry": 3582.30342,
-      "sl": 3587.30342,
-      "tp1": 3577.30342,
-      "beSL": 3581.30342,
-      "tp": 3572.30342,
-      "createdAt": 1798557029,
-      "createdBarTime": 1798556400
-    }
-  ],
+  "pendingLimits": [],
   "tradeSeq": 41,
   "lastClosed": {
     "dir": "SELL",
@@ -104,6 +92,6 @@
     ]
   },
   "statsMessageId": "1587311539260493888",
-  "statsBoardHash": "{\"s\":[14,8,7,5900],\"d\":[\"2026-12-29\",14,4,6,3,4900],\"a\":[],\"p\":[[41,\"SELL\",3582.30342]],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "29 ธ.ค. 22:10"
+  "statsBoardHash": "{\"s\":[14,8,7,5900],\"d\":[\"2026-12-29\",14,4,6,3,4900],\"a\":[],\"p\":[],\"b\":[-1,-1]}",
+  "lastUpdatedTH": "29 ธ.ค. 22:25"
 }

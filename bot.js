@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.43 — 24/7 Cloud Discord Signal Bot (Mode B + Auto Limit Cancel + Rollover Guard)
+// SMC + Fibo v2.44 — 24/7 Cloud Discord Signal Bot (Mode B + Stale-Run Anti-Duplicate + Self-Heal)
 // Zero npm dependencies! Runs every 5 minutes via cron-job.org -> GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
@@ -64,10 +64,51 @@ function loadState() {
             reportSent: Boolean(raw.dailyStats.reportSent),
           }
         : null;
+      const sentKeys = Array.isArray(raw.sentKeys) ? raw.sentKeys.slice(-80) : [];
+      const cancelledSeqs = Array.isArray(raw.cancelledSeqs) ? raw.cancelledSeqs.slice(-40) : [];
+      let repaired = false;
+      activeTrades = activeTrades.slice(-2).map((tr) => {
+        if (!tr || typeof tr !== "object") return tr;
+        let repairedTime = Number(tr.time);
+        if (!Number.isFinite(repairedTime) || repairedTime <= 0) {
+          repaired = true;
+          for (let k = sentKeys.length - 1; k >= 0; k--) {
+            const parts = String(sentKeys[k]).split("|");
+            if (parts.length >= 3 && parts[1] === tr.dir && Number.isFinite(Number(parts[2]))) {
+              repairedTime = Number(parts[2]);
+              break;
+            }
+          }
+          if (!Number.isFinite(repairedTime) || repairedTime <= 0) {
+            repairedTime = Number(tr.createdBarTime) || Number(tr.createdAt) || Math.floor(Date.now() / 1000);
+          }
+          console.warn(`Self-healed missing trade.time for [ไม้ #${tr.seq || "?"}] -> ${repairedTime}`);
+        }
+        const cleaned = {
+          id: tr.id || `HEALED|${tr.dir}|${repairedTime}`,
+          seq: Number(tr.seq) || 0,
+          source: tr.source || "SIGNAL",
+          tag: tr.tag || "SMC",
+          dir: tr.dir,
+          time: repairedTime,
+          entry: Number(tr.entry),
+          sl: Number(tr.sl),
+          tp1: Number(tr.tp1),
+          beSL: Number(tr.beSL),
+          tp: Number(tr.tp),
+          beMoved: Boolean(tr.beMoved),
+          warnedBad: Boolean(tr.warnedBad),
+        };
+        if (tr.beMovedTime && Number.isFinite(Number(tr.beMovedTime))) cleaned.beMovedTime = Number(tr.beMovedTime);
+        if (tr.filledAtSec && Number.isFinite(Number(tr.filledAtSec))) cleaned.filledAtSec = Number(tr.filledAtSec);
+        if (tr.justFilled) cleaned.justFilled = true;
+        return cleaned;
+      });
       return {
-        sentKeys: Array.isArray(raw.sentKeys) ? raw.sentKeys.slice(-80) : [],
+        sentKeys,
         sentPreKeys: Array.isArray(raw.sentPreKeys) ? raw.sentPreKeys.slice(-60) : [],
-        activeTrades: activeTrades.slice(-2), // v2.42 Mode B: max 2 (1 risk-free TP1+ runner + 1 new trade >=400 pts away)
+        cancelledSeqs,
+        activeTrades, // v2.44 Mode B: max 2 (1 risk-free TP1+ runner + 1 new trade >=400 pts away)
         pendingLimits: Array.isArray(raw.pendingLimits) ? raw.pendingLimits.slice(-1) : [],
         tradeSeq: Number(raw.tradeSeq) || (stats.tp + stats.be + stats.sl),
         lastClosed: raw.lastClosed || null,
@@ -76,6 +117,7 @@ function loadState() {
         htfCache: raw.htfCache || null,
         newsCache: raw.newsCache || null,
         lastUpdatedTH: raw.lastUpdatedTH || null,
+        _repaired: repaired,
       };
     }
   } catch (err) {
@@ -84,6 +126,7 @@ function loadState() {
   return {
     sentKeys: [],
     sentPreKeys: [],
+    cancelledSeqs: [],
     activeTrades: [],
     pendingLimits: [],
     tradeSeq: 0,
@@ -93,6 +136,7 @@ function loadState() {
     htfCache: null,
     newsCache: null,
     lastUpdatedTH: null,
+    _repaired: false,
   };
 }
 
@@ -100,6 +144,7 @@ function saveState(st) {
   const payload = {
     sentKeys: (st.sentKeys || []).slice(-80),
     sentPreKeys: (st.sentPreKeys || []).slice(-60),
+    cancelledSeqs: (st.cancelledSeqs || []).slice(-40),
     activeTrades: (st.activeTrades || []).slice(-2),
     pendingLimits: (st.pendingLimits || []).slice(-1),
     tradeSeq: Number(st.tradeSeq) || 0,
@@ -1200,9 +1245,16 @@ function canOpenNewEntryAt(state, candidateEntry, ptUnit) {
 }
 
 // =========================================================================
-// Helper: Notify Discord to Delete a Cancelled / Expired Pending Limit in MT5
+// Helper: Notify Discord to Delete a Cancelled / Expired Pending Limit in MT5 (Deduplicated by seq)
 // =========================================================================
-async function sendLimitCancelledAlert(webhookUrl, pl, symbol, reasonText, livePrice, nowSec) {
+async function sendLimitCancelledAlert(state, webhookUrl, pl, symbol, reasonText, livePrice, nowSec) {
+  const cancelKey = pl.seq ? `SEQ_${pl.seq}` : `${pl.dir}|${Math.round(pl.entry * 100)}|${pl.createdAt || 0}`;
+  if (!Array.isArray(state.cancelledSeqs)) state.cancelledSeqs = [];
+  if (state.cancelledSeqs.includes(cancelKey)) {
+    console.log(`SKIPPED DUPLICATE CANCEL ALERT (${cancelKey})`);
+    return;
+  }
+  state.cancelledSeqs.push(cancelKey);
   const isBuy = pl.dir === "BUY";
   const seqTag = pl.seq ? `[แผน #${pl.seq}] ` : "";
   await sendDiscord(webhookUrl, {
@@ -1218,7 +1270,7 @@ async function sendLimitCancelledAlert(webhookUrl, pl, symbol, reasonText, liveP
           )}\`** ค้างไว้ใน MT5 ให้ **กดลบทิ้งได้เลยครับ** *(ราคาล่าสุด \`${fmt(livePrice, symbol)}\`)*`,
         ].join("\n"),
         color: 0x64748b,
-        footer: { text: `SMC v2.43 Auto Limit Cancel • เวลาไทย ${formatTHTime(nowSec)}` },
+        footer: { text: `SMC v2.44 Auto Limit Cancel • เวลาไทย ${formatTHTime(nowSec)}` },
       },
     ],
   });
@@ -1240,6 +1292,7 @@ async function checkPendingLimits(state, m15, symbol, webhookUrl) {
   if (!gate.ok) {
     for (const pl of state.pendingLimits) {
       await sendLimitCancelledAlert(
+        state,
         webhookUrl,
         pl,
         symbol,
@@ -1262,6 +1315,7 @@ async function checkPendingLimits(state, m15, symbol, webhookUrl) {
     // Drop if too close (<400 pts) to an existing risk-free trade
     if (!canOpenNewEntryAt(state, pl.entry, ptUnit).ok) {
       await sendLimitCancelledAlert(
+        state,
         webhookUrl,
         pl,
         symbol,
@@ -1281,7 +1335,7 @@ async function checkPendingLimits(state, m15, symbol, webhookUrl) {
       const reasonText = missedTP
         ? `ราคาวิ่งเลยเป้า **TP2 \`${fmt(pl.tp, symbol)}\`** ไปแล้วโดยไม่ได้ย้อนกลับมาเกี่ยวจุดเข้า \`${fmt(pl.entry, symbol)}\``
         : `ผ่านไปเกิน **4 ชม.** แล้วราคายังไม่ลงมาแตะจุดเข้า \`${fmt(pl.entry, symbol)}\` (โซนเดิมเริ่มหมดความสดแล้ว)`;
-      await sendLimitCancelledAlert(webhookUrl, pl, symbol, reasonText, livePrice, nowSec);
+      await sendLimitCancelledAlert(state, webhookUrl, pl, symbol, reasonText, livePrice, nowSec);
       console.log(
         `EXPIRED UNFILLED LIMIT (${missedTP ? "missedTP" : "4h"} -> Discord notified) [แผน #${pl.seq || "?"}]: ${pl.dir} @ ${fmt(
           pl.entry,
@@ -1657,13 +1711,13 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.43 Mode B + Limit Cancel + Rollover Guard 03:45-06:00 TH · 5m) via ${
+    `Scanning ${symbol} (v2.44 Mode B + Anti-Stale-Duplicate + Self-Heal · 5m) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );
 
   const state = loadState();
-  let changed = false;
+  let changed = Boolean(state._repaired);
   const dailyReset = ensureDailyStats(state);
   if (dailyReset.reset) changed = true;
 

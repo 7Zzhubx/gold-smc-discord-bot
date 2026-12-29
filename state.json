@@ -80,9 +80,9 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": 0,
-    "h1Bucket": 499591,
+    "h1Bucket": 499592,
     "biasH4": -1,
-    "h4Bucket": 124897
+    "h4Bucket": 124898
   },
   "newsCache": {
     "bucket": 83265,
@@ -95,5 +95,5 @@
   },
   "statsMessageId": "1587311539260493888",
   "statsBoardHash": "{\"s\":[13,6,5,4800],\"d\":[\"2026-12-29\",9,3,4,1,3800],\"a\":[],\"p\":[[33,\"BUY\",3610.23864]],\"b\":[-1,0]}",
-  "lastUpdatedTH": "29 ธ.ค. 14:00"
+  "lastUpdatedTH": "29 ธ.ค. 15:00"
 }

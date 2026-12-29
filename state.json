@@ -14,7 +14,8 @@
     "XAU/USD|BUY|1798521300",
     "XAU/USD|BUY|1798531200",
     "XAU/USD|BUY|1798537500",
-    "XAU/USD|SELL|1798551000"
+    "XAU/USD|SELL|1798551000",
+    "XAU/USD|SELL|1798587000"
   ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873",
@@ -54,9 +55,25 @@
     "SEQ_38",
     "SEQ_41"
   ],
-  "activeTrades": [],
+  "activeTrades": [
+    {
+      "id": "XAU/USD|SELL|1798587000",
+      "seq": 45,
+      "source": "SIGNAL",
+      "tag": "SMC+Sweep+PA_Engulf",
+      "dir": "SELL",
+      "time": 1798587000,
+      "entry": 3540.61174,
+      "sl": 3545.61174,
+      "tp1": 3535.61174,
+      "beSL": 3539.61174,
+      "tp": 3530.61174,
+      "beMoved": false,
+      "warnedBad": false
+    }
+  ],
   "pendingLimits": [],
-  "tradeSeq": 44,
+  "tradeSeq": 45,
   "lastClosed": {
     "dir": "SELL",
     "entry": 3551.38859,
@@ -71,7 +88,7 @@
   },
   "dailyStats": {
     "dateTH": "2026-12-30",
-    "signals": 2,
+    "signals": 3,
     "tp": 2,
     "be": 0,
     "sl": 0,
@@ -95,6 +112,6 @@
     ]
   },
   "statsMessageId": "1587508132685287638",
-  "statsBoardHash": "{\"s\":[14,11,7,8900],\"d\":[\"2026-12-30\",2,0,2,0,2000],\"a\":[],\"p\":[],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "30 ธ.ค. 06:00"
+  "statsBoardHash": "{\"s\":[14,11,7,8900],\"d\":[\"2026-12-30\",3,0,2,0,2000],\"a\":[[45,\"SELL\",3540.61174,false]],\"p\":[],\"b\":[-1,-1]}",
+  "lastUpdatedTH": "30 ธ.ค. 06:50"
 }

@@ -49,45 +49,28 @@
   "cancelledSeqs": [
     "SEQ_38"
   ],
-  "activeTrades": [
-    {
-      "id": "XAU/USD|SELL|1798551000",
-      "seq": 40,
-      "source": "SIGNAL",
-      "tag": "SMC+CHoCH+FVG",
-      "dir": "SELL",
-      "time": 1798551000,
-      "entry": 3590.88115,
-      "sl": 3595.88115,
-      "tp1": 3585.88115,
-      "beSL": 3589.88115,
-      "tp": 3580.88115,
-      "beMoved": true,
-      "warnedBad": false,
-      "beMovedTime": 1798554600
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "tradeSeq": 40,
   "lastClosed": {
     "dir": "SELL",
-    "entry": 3596.73417,
-    "closedAt": 1798553123,
+    "entry": 3590.88115,
+    "closedAt": 1798555227,
     "outcome": "TP2"
   },
   "stats": {
-    "tp": 7,
+    "tp": 8,
     "be": 14,
     "sl": 7,
-    "netPts": 4900
+    "netPts": 5900
   },
   "dailyStats": {
     "dateTH": "2026-12-29",
     "signals": 14,
-    "tp": 5,
+    "tp": 6,
     "be": 4,
     "sl": 3,
-    "netPts": 3900,
+    "netPts": 4900,
     "reportSent": false
   },
   "htfCache": {
@@ -107,6 +90,6 @@
     ]
   },
   "statsMessageId": "1587311539260493888",
-  "statsBoardHash": "{\"s\":[14,7,7,4900],\"d\":[\"2026-12-29\",14,4,5,3,3900],\"a\":[[40,\"SELL\",3590.88115,true]],\"p\":[],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "29 ธ.ค. 21:35"
+  "statsBoardHash": "{\"s\":[14,8,7,5900],\"d\":[\"2026-12-29\",14,4,6,3,4900],\"a\":[],\"p\":[],\"b\":[-1,-1]}",
+  "lastUpdatedTH": "29 ธ.ค. 21:40"
 }

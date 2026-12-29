@@ -51,23 +51,6 @@
   ],
   "activeTrades": [
     {
-      "id": "LIM|SELL|1798551000|359673",
-      "seq": 39,
-      "source": "LIMIT",
-      "tag": "PreLimit+FVG",
-      "dir": "SELL",
-      "time": 1798551000,
-      "entry": 3596.73417,
-      "sl": 3601.73417,
-      "tp1": 3591.73417,
-      "beSL": 3595.73417,
-      "tp": 3586.73417,
-      "beMoved": true,
-      "warnedBad": false,
-      "beMovedTime": 1798551000,
-      "filledAtSec": 1798551326
-    },
-    {
       "id": "XAU/USD|SELL|1798551000",
       "seq": 40,
       "source": "SIGNAL",
@@ -86,24 +69,24 @@
   "pendingLimits": [],
   "tradeSeq": 40,
   "lastClosed": {
-    "dir": "BUY",
-    "entry": 3611.22374,
-    "closedAt": 1798539924,
-    "outcome": "SL"
+    "dir": "SELL",
+    "entry": 3596.73417,
+    "closedAt": 1798553123,
+    "outcome": "TP2"
   },
   "stats": {
-    "tp": 6,
+    "tp": 7,
     "be": 14,
     "sl": 7,
-    "netPts": 3900
+    "netPts": 4900
   },
   "dailyStats": {
     "dateTH": "2026-12-29",
     "signals": 14,
-    "tp": 4,
+    "tp": 5,
     "be": 4,
     "sl": 3,
-    "netPts": 2900,
+    "netPts": 3900,
     "reportSent": false
   },
   "htfCache": {
@@ -123,6 +106,6 @@
     ]
   },
   "statsMessageId": "1587311539260493888",
-  "statsBoardHash": "{\"s\":[14,6,7,3900],\"d\":[\"2026-12-29\",14,4,4,3,2900],\"a\":[[39,\"SELL\",3596.73417,true],[40,\"SELL\",3590.88115,false]],\"p\":[],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "29 ธ.ค. 21:00"
+  "statsBoardHash": "{\"s\":[14,7,7,4900],\"d\":[\"2026-12-29\",14,4,5,3,3900],\"a\":[[40,\"SELL\",3590.88115,false]],\"p\":[],\"b\":[-1,-1]}",
+  "lastUpdatedTH": "29 ธ.ค. 21:05"
 }

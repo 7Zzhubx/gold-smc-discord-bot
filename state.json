@@ -17,7 +17,8 @@
     "XAU/USD|SELL|1798551000",
     "XAU/USD|SELL|1798587000",
     "XAU/USD|SELL|1798592400",
-    "XAU/USD|BUY|1798616700"
+    "XAU/USD|BUY|1798616700",
+    "XAU/USD|SELL|1798646400"
   ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873",
@@ -66,9 +67,30 @@
     "SEQ_48",
     "SEQ_52"
   ],
-  "activeTrades": [],
+  "activeTrades": [
+    {
+      "id": "XAU/USD|SELL|1798646400",
+      "seq": 54,
+      "source": "SIGNAL",
+      "tag": "SMC+FVG+Fibo618",
+      "gradeKey": "A+",
+      "setupType": "FVG_FIBO",
+      "htfAligned": true,
+      "session": "NY",
+      "openedAt": 1798647325,
+      "dir": "SELL",
+      "time": 1798646400,
+      "entry": 3528.09912,
+      "sl": 3533.09912,
+      "tp1": 3523.09912,
+      "beSL": 3527.09912,
+      "tp": 3518.09912,
+      "beMoved": false,
+      "warnedBad": false
+    }
+  ],
   "pendingLimits": [],
-  "tradeSeq": 53,
+  "tradeSeq": 54,
   "lastClosed": {
     "dir": "SELL",
     "entry": 3532.93988,
@@ -83,7 +105,7 @@
   },
   "dailyStats": {
     "dateTH": "2026-12-30",
-    "signals": 9,
+    "signals": 10,
     "tp": 2,
     "be": 1,
     "sl": 6,
@@ -238,6 +260,6 @@
     ]
   },
   "statsMessageId": "1587508132685287638",
-  "statsBoardHash": "{\"s\":[15,11,13,6000],\"d\":[\"2026-12-30\",9,1,2,6,-900],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `0%` (0W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`) · สวนเทรนด์ใหญ่ H4/H1 (`1`)\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "30 ธ.ค. 23:00"
+  "statsBoardHash": "{\"s\":[15,11,13,6000],\"d\":[\"2026-12-30\",10,1,2,6,-900],\"a\":[[54,\"SELL\",3528.09912,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `0%` (0W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`) · สวนเทรนด์ใหญ่ H4/H1 (`1`)\",\"b\":[-1,-1]}",
+  "lastUpdatedTH": "30 ธ.ค. 23:15"
 }

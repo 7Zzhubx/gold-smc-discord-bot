@@ -59,7 +59,8 @@
     "PRE|XAU/USD|BUY|1780|124903",
     "PRE|XAU/USD|BUY|1777|124904",
     "PRE|XAU/USD|SELL|1771|124904",
-    "PRE|XAU/USD|SELL|1766|124905"
+    "PRE|XAU/USD|SELL|1766|124905",
+    "PRE|XAU/USD|SELL|1764|124907"
   ],
   "cancelledSeqs": [
     "SEQ_38",
@@ -68,8 +69,24 @@
     "SEQ_52"
   ],
   "activeTrades": [],
-  "pendingLimits": [],
-  "tradeSeq": 54,
+  "pendingLimits": [
+    {
+      "seq": 55,
+      "dir": "SELL",
+      "tag": "PreLimit+FVG",
+      "gradeKey": "S+",
+      "setupType": "PRE_LIMIT",
+      "htfAligned": true,
+      "entry": 3528.83055,
+      "sl": 3533.83055,
+      "tp1": 3523.83055,
+      "beSL": 3527.83055,
+      "tp": 3518.83055,
+      "createdAt": 1798662080,
+      "createdBarTime": 1798661700
+    }
+  ],
+  "tradeSeq": 55,
   "lastClosed": {
     "dir": "SELL",
     "entry": 3528.09912,
@@ -243,6 +260,6 @@
     ]
   },
   "statsMessageId": "1587870529472299173",
-  "statsBoardHash": "{\"s\":[16,11,13,6100],\"d\":[\"2026-12-31\",0,0,0,0,0],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`) · สวนเทรนด์ใหญ่ H4/H1 (`1`)\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "31 ธ.ค. 03:00"
+  "statsBoardHash": "{\"s\":[16,11,13,6100],\"d\":[\"2026-12-31\",0,0,0,0,0],\"a\":[],\"p\":[[55,\"SELL\",3528.83055]],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`) · สวนเทรนด์ใหญ่ H4/H1 (`1`)\",\"b\":[-1,-1]}",
+  "lastUpdatedTH": "31 ธ.ค. 03:21"
 }

@@ -74,14 +74,15 @@
       "tp1": 3564.09884,
       "beSL": 3560.09884,
       "tp": 3569.09884,
-      "beMoved": false,
+      "beMoved": true,
       "warnedBad": false,
       "filledAtSec": 1798616728,
       "gradeKey": "PRE_LIMIT",
       "setupType": "PRE_LIMIT",
       "htfAligned": false,
       "session": "LONDON",
-      "openedAt": 1798616728
+      "openedAt": 1798616728,
+      "beMovedTime": 1798617600
     }
   ],
   "pendingLimits": [],
@@ -231,6 +232,6 @@
     ]
   },
   "statsMessageId": "1587508132685287638",
-  "statsBoardHash": "{\"s\":[14,11,11,6900],\"d\":[\"2026-12-30\",7,0,2,4,0],\"a\":[[50,\"BUY\",3559.09884,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `0%` (0W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`)\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "30 ธ.ค. 15:00"
+  "statsBoardHash": "{\"s\":[14,11,11,6900],\"d\":[\"2026-12-30\",7,0,2,4,0],\"a\":[[50,\"BUY\",3559.09884,true]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `0%` (0W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`)\",\"b\":[-1,-1]}",
+  "lastUpdatedTH": "30 ธ.ค. 15:05"
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.45 — 24/7 Cloud Discord Signal Bot (Mode B + Dedicated Live Win Rate Board Channel!)
+// SMC + Fibo v2.46 — 24/7 Cloud Discord Signal Bot (Mode B + Invalidation & Impulse Limit Guards + Live Win Rate Board!)
 // Zero npm dependencies! Runs every 5 minutes via cron-job.org -> GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
@@ -939,6 +939,39 @@ function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4
 }
 
 // =========================================================================
+// NEW v2.46 (#3): Opposing-Impulse Guard for Pre-Alert Limits
+// Avoids placing blind Sell/Buy Limits directly in front of a runaway M15 candle (>600 pts or >1.5x ATR against limit)!
+// =========================================================================
+function checkOpposingImpulse(candles, atrArr, wantBull, ptUnit) {
+  const n = candles.length;
+  if (n < 4) return { blocked: false, reason: "" };
+  const liveBar = candles[n - 1];
+  const closedBar = candles[n - 2];
+  const prevBar = candles[n - 3];
+  const atr = atrArr[n - 2] || 0;
+
+  // Opposing move is positive when price is blasting AGAINST the planned limit direction
+  const closedOpp = wantBull ? closedBar.open - closedBar.close : closedBar.close - closedBar.open;
+  const liveOpp = wantBull ? liveBar.open - liveBar.close : liveBar.close - liveBar.open;
+  const twoBarOpp = wantBull ? prevBar.open - liveBar.close : liveBar.close - prevBar.open;
+
+  const closedPts = Math.round(closedOpp / ptUnit);
+  const livePts = Math.round(liveOpp / ptUnit);
+  const twoBarPts = Math.round(twoBarOpp / ptUnit);
+
+  if (closedOpp > 0 && (closedPts >= 600 || (atr > 0 && closedOpp >= 1.5 * atr))) {
+    return { blocked: true, reason: `closed M15 surged +${closedPts} pts (${(closedOpp / (atr || 1)).toFixed(1)}x ATR) against ${wantBull ? "BUY" : "SELL"}` };
+  }
+  if (liveOpp > 0 && (livePts >= 600 || (atr > 0 && liveOpp >= 1.5 * atr))) {
+    return { blocked: true, reason: `live M15 surging +${livePts} pts (${(liveOpp / (atr || 1)).toFixed(1)}x ATR) against ${wantBull ? "BUY" : "SELL"}` };
+  }
+  if (twoBarOpp > 0 && twoBarPts >= 900 && liveOpp >= 0) {
+    return { blocked: true, reason: `2-bar M15 surge +${twoBarPts} pts against ${wantBull ? "BUY" : "SELL"}` };
+  }
+  return { blocked: false, reason: "" };
+}
+
+// =========================================================================
 // NEW v2.37: Pre-Alert Pending Limit Finder (Alerts 150-650 pts BEFORE Zone!)
 // Eliminates delay completely — lets user place Buy Limit / Sell Limit in MT5 early!
 // =========================================================================
@@ -966,6 +999,13 @@ function findPreAlertLimitPlan(candles, emaFast, emaSlow, atrArr, { symbol, bias
   const wantBull = emaBull || (!emaBear && chochBull);
   const wantBear = emaBear || (!emaBull && chochBear);
   if (!wantBull && !wantBear) return null;
+
+  // Guard #3: Skip placing blind Limit directly in front of a runaway opposing M15 surge!
+  const impulseCheck = checkOpposingImpulse(candles, atrArr, wantBull, ptUnit);
+  if (impulseCheck.blocked) {
+    console.log(`PRE-ALERT LIMIT PAUSED (Opposing Impulse): ${impulseCheck.reason}`);
+    return null;
+  }
 
   const { obs, fvgs } = detectActiveSMCZonesAt(candles, atrArr, n - 1, 75);
   const fibo = detectStructuralFibo(candles, atrArr, 3, 80, idx);
@@ -1923,7 +1963,7 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.45 Mode B + Live Win Rate Board · 5m) via ${
+    `Scanning ${symbol} (v2.46 Mode B + Invalidation/Impulse Guards + Live Win Rate Board · 5m) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );
@@ -2028,128 +2068,141 @@ async function main() {
       const isBuy = latestSig.dir === "BUY";
       const score = latestSig.smc ? latestSig.smc.score : 1;
       const slipPts = Math.round(((isBuy ? livePrice - latestSig.entry : latestSig.entry - livePrice)) / ptUnit);
+      const isInvalidated = slipPts < -250; // Guard #1: Live price already ran >250 pts AGAINST entry (toward/past 500-pt SL)!
       const isChased = slipPts > 200;
 
-      const seq = ++state.tradeSeq;
-      const gradeBadge =
-        latestSig.htfAligned && score >= 3
-          ? "🔥 S+ เต็มระบบ SMC+เทรนด์ใหญ่"
-          : latestSig.htfAligned
-          ? "⭐ A+ ตามเทรนด์ใหญ่"
-          : score >= 3
-          ? "🔥 SMC คม (M15)"
-          : "⚡ เทรดสั้น M15";
+      if (isInvalidated && !FORCE_SEND) {
+        console.log(
+          `SKIPPED INVALIDATED SIGNAL (${sigKey}): live ${fmt(livePrice, symbol)} already moved ${Math.abs(
+            slipPts
+          )} pts AGAINST entry ${fmt(latestSig.entry, symbol)} (>250 pts toward SL).`
+        );
+        if (!alreadySent) {
+          state.sentKeys.push(sigKey);
+          changed = true;
+        }
+      } else {
+        const seq = ++state.tradeSeq;
+        const gradeBadge =
+          latestSig.htfAligned && score >= 3
+            ? "🔥 S+ เต็มระบบ SMC+เทรนด์ใหญ่"
+            : latestSig.htfAligned
+            ? "⭐ A+ ตามเทรนด์ใหญ่"
+            : score >= 3
+            ? "🔥 SMC คม (M15)"
+            : "⚡ เทรดสั้น M15";
 
-      const title = isChased
-        ? `⚠️ [แผน #${seq}] ${latestSig.dir} วิ่งหนีแล้ว (+${slipPts} จุด — ห้ามไล่!) · ${symbol}`
-        : `${isBuy ? "🟢" : "🔴"} [ไม้ #${seq}] ${isBuy ? "▲ BUY SIGNAL" : "▼ SELL SIGNAL"} · ${symbol} (${gradeBadge})`;
+        const title = isChased
+          ? `⚠️ [แผน #${seq}] ${latestSig.dir} วิ่งหนีแล้ว (+${slipPts} จุด — ห้ามไล่!) · ${symbol}`
+          : `${isBuy ? "🟢" : "🔴"} [ไม้ #${seq}] ${isBuy ? "▲ BUY SIGNAL" : "▼ SELL SIGNAL"} · ${symbol} (${gradeBadge})`;
 
-      const fields = [
-        { name: "Setup", value: `\`${latestSig.tag}\` · ${gradeBadge}`, inline: false },
-        { name: "🧩 องค์ประกอบ SMC ที่ตรงเงื่อนไข", value: formatSMCConfluence(latestSig.smc, symbol), inline: false },
-        {
-          name: isChased ? `🛡️ Anti-Chase (ห้ามกดไล่ราคา!)` : "📍 เช็กราคาหน้างาน",
-          value: isChased
-            ? `ราคาล่าสุด **${fmt(livePrice, symbol)}** วิ่งเลยจุดเข้าเดิมไป **+${slipPts} จุด** แล้ว!\n❌ **อย่าไล่ราคา!** แนะนำตั้ง **${
-                isBuy ? "Buy Limit" : "Sell Limit"
-              }** รอย่อกลับมาที่ **${fmt(latestSig.entry, symbol)}** หรือรอซิกรอบใหม่ครับ`
-            : `ราคาล่าสุด **${fmt(livePrice, symbol)}** (${
-                slipPts <= 0 ? `ได้ราคาดีกว่าเดิม ${Math.abs(slipPts)} จุด!` : `ห่างจุดเข้าแค่ +${slipPts} จุด`
-              }) ✅ **เข้าได้เลย**`,
-          inline: false,
-        },
-        { name: isChased ? `${isBuy ? "Buy Limit" : "Sell Limit"} (รอย่อ)` : "Entry", value: `**${fmt(latestSig.entry, symbol)}**`, inline: true },
-        { name: "SL (-500 จุด)", value: `**${fmt(latestSig.sl, symbol)}**`, inline: true },
-        { name: "TP1 (+500 จุด)", value: `**${fmt(latestSig.tp1, symbol)}**`, inline: true },
-        { name: "TP2 (+1,000 จุด)", value: `**${fmt(latestSig.tp, symbol)}**`, inline: true },
-        {
-          name: "🛡️ แผนหลังถึง TP1 (+500 จุด)",
-          value: `ถึง **${fmt(latestSig.tp1, symbol)}** → ปิดเก็บ TP1 เลย หรือเลื่อน SL กันทุน **+100 จุด** ที่ **${fmt(
-            latestSig.beSL,
-            symbol
-          )}** ลุ้น TP2`,
-          inline: false,
-        },
-      ];
-
-      if (newsInfo.upcomingWarning) {
-        fields.push({
-          name: "🚨 เตือนข่าวแดง USD ใกล้ถึง!",
-          value: `**${newsInfo.upcomingWarning.title}** ในอีก **${newsInfo.upcomingWarning.diffMin} นาที** (ระวังความผันผวน/กันทุนก่อนข่าวออก)`,
-          inline: false,
-        });
-      }
-
-      // If an older Pending Limit was waiting and is now replaced by this new signal/limit, tell user to delete it in MT5!
-      if (state.pendingLimits.length > 0) {
-        const oldLimText = state.pendingLimits
-          .map((pl) => `\`[แผน #${pl.seq || "?"}] ${pl.dir} LIMIT @ ${fmt(pl.entry, symbol)}\``)
-          .join(", ");
-        fields.push({
-          name: "🗑️ ยกเลิกแผน Limit เดิม (ลบใน MT5 ได้เลย!)",
-          value: `บอทเปลี่ยนมาใช้ไม้/แผนใหม่นี้แทนแล้ว — ถ้าตั้ง ${oldLimText} ค้างไว้ใน MT5 ให้ **กดลบทิ้งได้เลยครับ**`,
-          inline: false,
-        });
-      }
-
-      fields.push(
-        { name: "R:R", value: "1 : 2.0", inline: true },
-        { name: "Trend H4 / H1", value: `H4: ${biasLabel(biasH4)} | H1: ${biasLabel(biasH1)}`, inline: true }
-      );
-
-      await sendDiscord(webhookUrl, {
-        username: "SMC 24/7 Cloud Bot",
-        embeds: [
+        const fields = [
+          { name: "Setup", value: `\`${latestSig.tag}\` · ${gradeBadge}`, inline: false },
+          { name: "🧩 องค์ประกอบ SMC ที่ตรงเงื่อนไข", value: formatSMCConfluence(latestSig.smc, symbol), inline: false },
           {
-            title,
-            color: isChased ? 0xf59e0b : isBuy ? 0x26a69a : 0xef5350,
-            fields,
-            footer: { text: `SMC v2.43 Mode B Tracker (5m) • เวลาไทย ${formatTHTime(latestSig.time)}` },
+            name: isChased ? `🛡️ Anti-Chase (ห้ามกดไล่ราคา!)` : "📍 เช็กราคาหน้างาน",
+            value: isChased
+              ? `ราคาล่าสุด **${fmt(livePrice, symbol)}** วิ่งเลยจุดเข้าเดิมไป **+${slipPts} จุด** แล้ว!\n❌ **อย่าไล่ราคา!** แนะนำตั้ง **${
+                  isBuy ? "Buy Limit" : "Sell Limit"
+                }** รอย่อกลับมาที่ **${fmt(latestSig.entry, symbol)}** หรือรอซิกรอบใหม่ครับ`
+              : `ราคาล่าสุด **${fmt(livePrice, symbol)}** (${
+                  slipPts <= 0 ? `ได้ราคาดีกว่าเดิม ${Math.abs(slipPts)} จุด!` : `ห่างจุดเข้าแค่ +${slipPts} จุด`
+                }) ✅ **เข้าได้เลย**`,
+            inline: false,
           },
-        ],
-      });
-
-      if (!alreadySent) state.sentKeys.push(sigKey);
-      state.dailyStats.signals += 1;
-
-      if (isChased) {
-        state.pendingLimits = [
+          { name: isChased ? `${isBuy ? "Buy Limit" : "Sell Limit"} (รอย่อ)` : "Entry", value: `**${fmt(latestSig.entry, symbol)}**`, inline: true },
+          { name: "SL (-500 จุด)", value: `**${fmt(latestSig.sl, symbol)}**`, inline: true },
+          { name: "TP1 (+500 จุด)", value: `**${fmt(latestSig.tp1, symbol)}**`, inline: true },
+          { name: "TP2 (+1,000 จุด)", value: `**${fmt(latestSig.tp, symbol)}**`, inline: true },
           {
+            name: "🛡️ แผนหลังถึง TP1 (+500 จุด)",
+            value: `ถึง **${fmt(latestSig.tp1, symbol)}** → ปิดเก็บ TP1 เลย หรือเลื่อน SL กันทุน **+100 จุด** ที่ **${fmt(
+              latestSig.beSL,
+              symbol
+            )}** ลุ้น TP2`,
+            inline: false,
+          },
+        ];
+
+        if (newsInfo.upcomingWarning) {
+          fields.push({
+            name: "🚨 เตือนข่าวแดง USD ใกล้ถึง!",
+            value: `**${newsInfo.upcomingWarning.title}** ในอีก **${newsInfo.upcomingWarning.diffMin} นาที** (ระวังความผันผวน/กันทุนก่อนข่าวออก)`,
+            inline: false,
+          });
+        }
+
+        // If an older Pending Limit was waiting and is now replaced by this new signal/limit, tell user to delete it in MT5!
+        if (state.pendingLimits.length > 0) {
+          const oldLimText = state.pendingLimits
+            .map((pl) => `\`[แผน #${pl.seq || "?"}] ${pl.dir} LIMIT @ ${fmt(pl.entry, symbol)}\``)
+            .join(", ");
+          fields.push({
+            name: "🗑️ ยกเลิกแผน Limit เดิม (ลบใน MT5 ได้เลย!)",
+            value: `บอทเปลี่ยนมาใช้ไม้/แผนใหม่นี้แทนแล้ว — ถ้าตั้ง ${oldLimText} ค้างไว้ใน MT5 ให้ **กดลบทิ้งได้เลยครับ**`,
+            inline: false,
+          });
+        }
+
+        fields.push(
+          { name: "R:R", value: "1 : 2.0", inline: true },
+          { name: "Trend H4 / H1", value: `H4: ${biasLabel(biasH4)} | H1: ${biasLabel(biasH1)}`, inline: true }
+        );
+
+        await sendDiscord(webhookUrl, {
+          username: "SMC 24/7 Cloud Bot",
+          embeds: [
+            {
+              title,
+              color: isChased ? 0xf59e0b : isBuy ? 0x26a69a : 0xef5350,
+              fields,
+              footer: { text: `SMC v2.46 Mode B Tracker (5m) • เวลาไทย ${formatTHTime(latestSig.time)}` },
+            },
+          ],
+        });
+
+        if (!alreadySent) state.sentKeys.push(sigKey);
+        state.dailyStats.signals += 1;
+
+        if (isChased) {
+          state.pendingLimits = [
+            {
+              seq,
+              dir: latestSig.dir,
+              tag: latestSig.tag,
+              entry: latestSig.entry,
+              sl: latestSig.sl,
+              tp1: latestSig.tp1,
+              beSL: latestSig.beSL,
+              tp: latestSig.tp,
+              createdAt: nowSec,
+              createdBarTime: m15[m15.length - 1].time,
+            },
+          ];
+        } else {
+          // Keep any existing risk-free TP1+ runner and append this new trade (max 2)
+          state.pendingLimits = [];
+          state.activeTrades.push({
+            id: sigKey,
             seq,
-            dir: latestSig.dir,
+            source: "SIGNAL",
             tag: latestSig.tag,
+            dir: latestSig.dir,
+            time: latestSig.time,
             entry: latestSig.entry,
             sl: latestSig.sl,
             tp1: latestSig.tp1,
             beSL: latestSig.beSL,
             tp: latestSig.tp,
-            createdAt: nowSec,
-            createdBarTime: m15[m15.length - 1].time,
-          },
-        ];
-      } else {
-        // Keep any existing risk-free TP1+ runner and append this new trade (max 2)
-        state.pendingLimits = [];
-        state.activeTrades.push({
-          id: sigKey,
-          seq,
-          source: "SIGNAL",
-          tag: latestSig.tag,
-          dir: latestSig.dir,
-          time: latestSig.time,
-          entry: latestSig.entry,
-          sl: latestSig.sl,
-          tp1: latestSig.tp1,
-          beSL: latestSig.beSL,
-          tp: latestSig.tp,
-          beMoved: false,
-          warnedBad: false,
-        });
-        state.activeTrades = state.activeTrades.slice(-2);
+            beMoved: false,
+            warnedBad: false,
+          });
+          state.activeTrades = state.activeTrades.slice(-2);
+        }
+        changed = true;
+        sentEntryNow = true;
+        console.log(`SENT DISCORD ALERT [ไม้ #${seq}]: ${sigKey} (${latestSig.tag}, slip=${slipPts}pts, chased=${isChased})`);
       }
-      changed = true;
-      sentEntryNow = true;
-      console.log(`SENT DISCORD ALERT [ไม้ #${seq}]: ${sigKey} (${latestSig.tag}, slip=${slipPts}pts, chased=${isChased})`);
     } else {
       console.log(
         `No new alert sent (latest=${sigKey}, isFresh=${isFresh}, alreadySent=${alreadySent}, cooldown=${Boolean(
@@ -2228,7 +2281,7 @@ async function main() {
               title: `⏳ [แผน #${seq}] เตรียมตั้ง ${isBuy ? "BUY LIMIT" : "SELL LIMIT"} ล่วงหน้า! · ${symbol} (${gradeBadge})`,
               color: 0xa855f7,
               fields,
-              footer: { text: `SMC v2.43 Mode B Pre-Limit (ห่าง >=400 จุด) • เวลาไทย ${formatTHTime(nowSec)}` },
+              footer: { text: `SMC v2.46 Mode B Pre-Limit (ห่าง >=400 จุด) • เวลาไทย ${formatTHTime(nowSec)}` },
             },
           ],
         });

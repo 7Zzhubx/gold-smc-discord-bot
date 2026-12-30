@@ -67,21 +67,21 @@
       "seq": 50,
       "source": "LIMIT",
       "tag": "PreLimit+FVG",
-      "gradeKey": "PRE_LIMIT",
-      "setupType": "PRE_LIMIT",
-      "htfAligned": false,
-      "session": "LONDON",
-      "openedAt": 1798616728,
       "dir": "BUY",
       "time": 1798615800,
-      "filledAtSec": 1798616728,
       "entry": 3559.09884,
       "sl": 3554.09884,
       "tp1": 3564.09884,
       "beSL": 3560.09884,
       "tp": 3569.09884,
       "beMoved": false,
-      "warnedBad": false
+      "warnedBad": false,
+      "filledAtSec": 1798616728,
+      "gradeKey": "PRE_LIMIT",
+      "setupType": "PRE_LIMIT",
+      "htfAligned": false,
+      "session": "LONDON",
+      "openedAt": 1798616728
     }
   ],
   "pendingLimits": [],
@@ -154,9 +154,9 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499615,
+    "h1Bucket": 499616,
     "biasH4": -1,
-    "h4Bucket": 124903,
+    "h4Bucket": 124904,
     "h1Zones": {
       "obs": [
         {
@@ -232,5 +232,5 @@
   },
   "statsMessageId": "1587508132685287638",
   "statsBoardHash": "{\"s\":[14,11,11,6900],\"d\":[\"2026-12-30\",7,0,2,4,0],\"a\":[[50,\"BUY\",3559.09884,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `0%` (0W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`)\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "30 ธ.ค. 14:45"
+  "lastUpdatedTH": "30 ธ.ค. 15:00"
 }

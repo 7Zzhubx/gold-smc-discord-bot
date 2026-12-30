@@ -16,7 +16,8 @@
     "XAU/USD|BUY|1798537500",
     "XAU/USD|SELL|1798551000",
     "XAU/USD|SELL|1798587000",
-    "XAU/USD|SELL|1798592400"
+    "XAU/USD|SELL|1798592400",
+    "XAU/USD|BUY|1798616700"
   ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873",
@@ -61,51 +62,28 @@
     "SEQ_41",
     "SEQ_48"
   ],
-  "activeTrades": [
-    {
-      "id": "LIM|BUY|1798615800|355910",
-      "seq": 50,
-      "source": "LIMIT",
-      "tag": "PreLimit+FVG",
-      "dir": "BUY",
-      "time": 1798615800,
-      "entry": 3559.09884,
-      "sl": 3554.09884,
-      "tp1": 3564.09884,
-      "beSL": 3560.09884,
-      "tp": 3569.09884,
-      "beMoved": true,
-      "warnedBad": false,
-      "filledAtSec": 1798616728,
-      "gradeKey": "PRE_LIMIT",
-      "setupType": "PRE_LIMIT",
-      "htfAligned": false,
-      "session": "LONDON",
-      "openedAt": 1798616728,
-      "beMovedTime": 1798617600
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "tradeSeq": 50,
   "lastClosed": {
-    "dir": "SELL",
-    "entry": 3551.38859,
-    "closedAt": 1798607122,
-    "outcome": "SL"
+    "dir": "BUY",
+    "entry": 3559.09884,
+    "closedAt": 1798618826,
+    "outcome": "TP1_BE"
   },
   "stats": {
     "tp": 11,
-    "be": 14,
+    "be": 15,
     "sl": 11,
-    "netPts": 6900
+    "netPts": 7000
   },
   "dailyStats": {
     "dateTH": "2026-12-30",
     "signals": 7,
     "tp": 2,
-    "be": 0,
+    "be": 1,
     "sl": 4,
-    "netPts": 0,
+    "netPts": 100,
     "reportSent": false
   },
   "sniperTrade": null,
@@ -122,13 +100,13 @@
   "slMemory": {
     "byGrade": {
       "PRE_LIMIT": {
-        "w": 0,
+        "w": 1,
         "l": 1
       }
     },
     "bySetup": {
       "PRE_LIMIT": {
-        "w": 0,
+        "w": 1,
         "l": 1
       }
     },
@@ -136,6 +114,10 @@
       "ASIA": {
         "w": 0,
         "l": 1
+      },
+      "LONDON": {
+        "w": 1,
+        "l": 0
       }
     },
     "byReason": {
@@ -232,6 +214,6 @@
     ]
   },
   "statsMessageId": "1587508132685287638",
-  "statsBoardHash": "{\"s\":[14,11,11,6900],\"d\":[\"2026-12-30\",7,0,2,4,0],\"a\":[[50,\"BUY\",3559.09884,true]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `0%` (0W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`)\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "30 ธ.ค. 15:05"
+  "statsBoardHash": "{\"s\":[15,11,11,7000],\"d\":[\"2026-12-30\",7,1,2,4,100],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`)\",\"b\":[-1,-1]}",
+  "lastUpdatedTH": "30 ธ.ค. 15:20"
 }

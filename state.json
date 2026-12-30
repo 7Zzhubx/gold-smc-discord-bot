@@ -172,7 +172,7 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499626,
+    "h1Bucket": 499627,
     "biasH4": -1,
     "h4Bucket": 124906,
     "h1Zones": {
@@ -221,9 +221,9 @@
         }
       },
       "structEv": {
-        "type": "CHoCH",
+        "type": "BOS",
         "isBullish": false,
-        "brokenPrice": 3533.03609
+        "brokenPrice": 3521.38519
       }
     }
   },
@@ -238,5 +238,5 @@
   },
   "statsMessageId": "1587870529472299173",
   "statsBoardHash": "{\"s\":[16,11,13,6100],\"d\":[\"2026-12-31\",0,0,0,0,0],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`) · สวนเทรนด์ใหญ่ H4/H1 (`1`)\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "31 ธ.ค. 01:00"
+  "lastUpdatedTH": "31 ธ.ค. 02:00"
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.47 — 24/7 Cloud Discord Signal Bot (Mode B + 2h Limit Expiry + Invalidation/Impulse Guards + Live Win Rate Board!)
+// SMC + Fibo v2.48 — 24/7 Cloud Discord Bot (M15 Mode B + 🎯 SNIPER H1/H4 Swing Engine + Live Win Rate Board!)
 // Zero npm dependencies! Runs every 5 minutes via cron-job.org -> GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
@@ -104,16 +104,31 @@ function loadState() {
         if (tr.justFilled) cleaned.justFilled = true;
         return cleaned;
       });
+      const sniperStats =
+        raw.sniperStats && typeof raw.sniperStats === "object"
+          ? {
+              tp1: Number(raw.sniperStats.tp1) || 0,
+              tp2: Number(raw.sniperStats.tp2) || 0,
+              tp3: Number(raw.sniperStats.tp3) || 0,
+              sl: Number(raw.sniperStats.sl) || 0,
+              netPts: Number(raw.sniperStats.netPts) || 0,
+            }
+          : { tp1: 0, tp2: 0, tp3: 0, sl: 0, netPts: 0 };
       return {
         sentKeys,
         sentPreKeys: Array.isArray(raw.sentPreKeys) ? raw.sentPreKeys.slice(-60) : [],
         cancelledSeqs,
-        activeTrades, // v2.44 Mode B: max 2 (1 risk-free TP1+ runner + 1 new trade >=400 pts away)
+        activeTrades, // v2.48 Mode B: max 2 (1 risk-free TP1+ runner + 1 new trade >=400 pts away)
         pendingLimits: Array.isArray(raw.pendingLimits) ? raw.pendingLimits.slice(-1) : [],
         tradeSeq: Number(raw.tradeSeq) || (stats.tp + stats.be + stats.sl),
         lastClosed: raw.lastClosed || null,
         stats,
         dailyStats,
+        sniperTrade: raw.sniperTrade || null,
+        sniperSeq: Number(raw.sniperSeq) || (sniperStats.tp1 + sniperStats.tp2 + sniperStats.tp3 + sniperStats.sl),
+        sniperSentKeys: Array.isArray(raw.sniperSentKeys) ? raw.sniperSentKeys.slice(-40) : [],
+        sniperLastClosed: raw.sniperLastClosed || null,
+        sniperStats,
         htfCache: raw.htfCache || null,
         newsCache: raw.newsCache || null,
         statsMessageId: raw.statsMessageId || null,
@@ -135,6 +150,11 @@ function loadState() {
     lastClosed: null,
     stats: { tp: 0, be: 0, sl: 0, netPts: 0 },
     dailyStats: null,
+    sniperTrade: null,
+    sniperSeq: 0,
+    sniperSentKeys: [],
+    sniperLastClosed: null,
+    sniperStats: { tp1: 0, tp2: 0, tp3: 0, sl: 0, netPts: 0 },
     htfCache: null,
     newsCache: null,
     statsMessageId: null,
@@ -155,6 +175,11 @@ function saveState(st) {
     lastClosed: st.lastClosed || null,
     stats: st.stats || { tp: 0, be: 0, sl: 0, netPts: 0 },
     dailyStats: st.dailyStats || null,
+    sniperTrade: st.sniperTrade || null,
+    sniperSeq: Number(st.sniperSeq) || 0,
+    sniperSentKeys: (st.sniperSentKeys || []).slice(-40),
+    sniperLastClosed: st.sniperLastClosed || null,
+    sniperStats: st.sniperStats || { tp1: 0, tp2: 0, tp3: 0, sl: 0, netPts: 0 },
     htfCache: st.htfCache || null,
     newsCache: st.newsCache || null,
     statsMessageId: st.statsMessageId || null,
@@ -1100,8 +1125,49 @@ function findPreAlertLimitPlan(candles, emaFast, emaSlow, atrArr, { symbol, bias
 }
 
 // =========================================================================
-// Smart HTF Bias Loader (Caches H1 every 1h & H4 every 4h -> ~318 calls/day!)
+// Smart HTF Bias & H1 Sniper Zone Loader (Caches H1 every 1h & H4 every 4h -> ~318 calls/day!)
+// Computes & caches H1 OB, H1 FVG, H1 Fibo (50%-78.6%), and H1 Structure with ZERO extra API calls!
 // =========================================================================
+function extractCompactH1Zones(h1) {
+  if (!Array.isArray(h1) || h1.length < 55) return { obs: [], fvgs: [], fibo: null, structEv: null };
+  const h1Atr = calcATR(h1, 14);
+  const lastClosed = h1.length - 2;
+  const { obs, fvgs } = detectActiveSMCZonesAt(h1, h1Atr, lastClosed, 70);
+  const fiboRaw = detectStructuralFibo(h1, h1Atr, 3, 75, lastClosed);
+  const structEvents = detectMarketStructure(h1, 3, 90);
+  const latestStruct = structEvents.length ? structEvents[structEvents.length - 1] : null;
+
+  let fibo = null;
+  if (fiboRaw) {
+    const getLv = (arr, r) => arr.find((x) => Math.abs(x.ratio - r) < 0.001)?.price;
+    fibo = {
+      swingHigh: fiboRaw.swingHigh,
+      swingLow: fiboRaw.swingLow,
+      bull: {
+        p500: getLv(fiboRaw.bullLevels, 0.5),
+        p618: getLv(fiboRaw.bullLevels, 0.618),
+        p700: getLv(fiboRaw.bullLevels, 0.7),
+        p786: getLv(fiboRaw.bullLevels, 0.786),
+      },
+      bear: {
+        p500: getLv(fiboRaw.bearLevels, 0.5),
+        p618: getLv(fiboRaw.bearLevels, 0.618),
+        p700: getLv(fiboRaw.bearLevels, 0.7),
+        p786: getLv(fiboRaw.bearLevels, 0.786),
+      },
+    };
+  }
+
+  return {
+    obs: obs.slice(-6).map((z) => ({ isBullish: z.isBullish, top: z.top, bottom: z.bottom, time: h1[z.index]?.time || 0 })),
+    fvgs: fvgs.slice(-6).map((z) => ({ isBullish: z.isBullish, top: z.top, bottom: z.bottom, time: h1[z.index]?.time || 0 })),
+    fibo,
+    structEv: latestStruct
+      ? { type: latestStruct.type, isBullish: latestStruct.isBullish, brokenPrice: latestStruct.brokenPrice }
+      : null,
+  };
+}
+
 async function resolveHTFBias(state, symbol, useTD, tdKey) {
   const nowSec = Math.floor(Date.now() / 1000);
   const h1Bucket = Math.floor(nowSec / 3600);
@@ -1110,12 +1176,15 @@ async function resolveHTFBias(state, symbol, useTD, tdKey) {
   const cache = state.htfCache && state.htfCache.symbol === symbol ? { ...state.htfCache } : { symbol };
   let cacheUpdated = false;
 
-  if (cache.h1Bucket !== h1Bucket || typeof cache.biasH1 !== "number") {
-    const h1 = useTD ? await fetchTwelveData(symbol, "1h", 75, tdKey) : await fetchBinance(symbol, "1h", 90);
+  if (cache.h1Bucket !== h1Bucket || typeof cache.biasH1 !== "number" || !cache.h1Zones) {
+    const h1 = useTD ? await fetchTwelveData(symbol, "1h", 110, tdKey) : await fetchBinance(symbol, "1h", 110);
     cache.biasH1 = getEMATrendBias(h1, 20, 50);
+    cache.h1Zones = extractCompactH1Zones(h1);
     cache.h1Bucket = h1Bucket;
     cacheUpdated = true;
-    console.log(`Refreshed H1 Bias -> ${biasLabel(cache.biasH1)}`);
+    console.log(
+      `Refreshed H1 Bias -> ${biasLabel(cache.biasH1)} (H1 OB: ${cache.h1Zones.obs.length}, H1 FVG: ${cache.h1Zones.fvgs.length})`
+    );
   }
 
   if (cache.h4Bucket !== h4Bucket || typeof cache.biasH4 !== "number") {
@@ -1130,7 +1199,113 @@ async function resolveHTFBias(state, symbol, useTD, tdKey) {
     state.htfCache = cache;
   }
 
-  return { biasH4: cache.biasH4, biasH1: cache.biasH1, cacheUpdated };
+  return { biasH4: cache.biasH4, biasH1: cache.biasH1, h1Zones: cache.h1Zones || null, cacheUpdated };
+}
+
+// =========================================================================
+// NEW v2.48: 🎯 SNIPER H1/H4 Swing Signal Engine (Ultra-Selective: SL 1,000 / TP 2,000-5,000 pts!)
+// Requires ALL 4 strict pillars:
+//  1. 100% HTF Alignment (H4 === H1, no counter-trend ever!)
+//  2. Price tapped a real unmitigated H1 Order Block OR H1 FVG AND sits inside H1 Discount/Premium Fibo (50%-78.6%)
+//  3. M15 Confirmation inside the H1 zone: (M15 Liquidity Sweep OR fresh M15 CHoCH) + M15 PA3 reversal candle!
+//  4. Clean Risk Plan: SL -1,000 | TP1 +2,000 (lock +500) | TP2 +3,500 (lock +2,000) | TP3 +5,000 (R:R 1:5)
+// =========================================================================
+function scanSniperSignal(m15, rsiArr, atrArr, { symbol, biasH4, biasH1, h1Zones }) {
+  if (!m15 || m15.length < 60 || !h1Zones) return null;
+  if (biasH4 === 0 || biasH4 !== biasH1) return null; // Pillar 1: Strict H4 + H1 100% aligned!
+
+  const wantBull = biasH4 === 1;
+  const ptUnit = getFixedPointUnit(symbol);
+  const idx = m15.length - 2; // latest closed M15 candle
+  const bar = m15[idx];
+  const prev = m15[idx - 1];
+  const close = bar.close;
+  const rsi = rsiArr[idx];
+  if (rsi == null) return null;
+
+  // Avoid extreme chasing RSI on M15
+  if (wantBull && rsi > 65) return null;
+  if (!wantBull && rsi < 35) return null;
+
+  // Pillar 2A: Tap an unmitigated H1 Order Block OR H1 FVG (within last 3 M15 bars, respected on close!)
+  const recentLow = Math.min(bar.low, prev.low, m15[idx - 2].low);
+  const recentHigh = Math.max(bar.high, prev.high, m15[idx - 2].high);
+  const pad = 120 * ptUnit; // small 120-pt tolerance around macro H1 zone edges
+
+  const findH1Tap = (zones) => {
+    if (!Array.isArray(zones)) return null;
+    for (let j = zones.length - 1; j >= 0; j--) {
+      const z = zones[j];
+      if (z.isBullish !== wantBull) continue;
+      if (wantBull) {
+        if (recentLow <= z.top + pad && recentHigh >= z.bottom - pad && close >= z.bottom - pad) return z;
+      } else {
+        if (recentHigh >= z.bottom - pad && recentLow <= z.top + pad && close <= z.top + pad) return z;
+      }
+    }
+    return null;
+  };
+
+  const hitH1OB = findH1Tap(h1Zones.obs);
+  const hitH1FVG = findH1Tap(h1Zones.fvgs);
+  if (!hitH1OB && !hitH1FVG) return null;
+
+  // Pillar 2B: Must sit in H1 Discount (BUY) or H1 Premium (SELL) Fibo 50%–78.6% band!
+  let inH1DiscountOrPremium = false;
+  let inH1SweetSpot618 = false;
+  if (h1Zones.fibo) {
+    const lv = wantBull ? h1Zones.fibo.bull : h1Zones.fibo.bear;
+    if (lv && lv.p500 != null && lv.p786 != null) {
+      if (wantBull) {
+        inH1DiscountOrPremium = recentLow <= lv.p500 && close >= lv.p786;
+        inH1SweetSpot618 = lv.p618 != null && lv.p700 != null && recentLow <= lv.p618 + pad && recentHigh >= lv.p700 - pad;
+      } else {
+        inH1DiscountOrPremium = recentHigh >= lv.p500 && close <= lv.p786;
+        inH1SweetSpot618 = lv.p618 != null && lv.p700 != null && recentHigh >= lv.p618 - pad && recentLow <= lv.p700 + pad;
+      }
+    }
+  }
+  if (!inH1DiscountOrPremium) return null;
+
+  // Pillar 3: M15 Reversal Confirmation inside the H1 zone (PA3 + [Sweep OR fresh CHoCH])!
+  const pa = checkPA3(m15, idx, wantBull);
+  if (!pa) return null;
+
+  const m15StructEvents = detectMarketStructure(m15, 3, 90);
+  const m15CHoCH = findRecentStructEvent(m15StructEvents, idx, wantBull, 8);
+  const hasM15CHoCH = Boolean(m15CHoCH && m15CHoCH.type === "CHoCH");
+  const m15Sweep = detectLiquiditySweep(m15, idx, wantBull, 36);
+  if (!hasM15CHoCH && !m15Sweep) return null;
+
+  // All 4 Sniper Pillars PASSED! Build SL 1,000 / TP1 2,000 / TP2 3,500 / TP3 5,000 plan!
+  const parts = ["SNIPER_H1"];
+  if (hitH1OB) parts.push("H1_OB");
+  if (hitH1FVG) parts.push("H1_FVG");
+  parts.push(inH1SweetSpot618 ? "H1_Fibo618" : "H1_DiscPrem");
+  if (m15Sweep) parts.push("M15_Sweep");
+  if (hasM15CHoCH) parts.push("M15_CHoCH");
+  parts.push(pa);
+
+  return {
+    time: bar.time,
+    dir: wantBull ? "BUY" : "SELL",
+    entry: close,
+    sl: wantBull ? close - 1000 * ptUnit : close + 1000 * ptUnit,
+    tp1: wantBull ? close + 2000 * ptUnit : close - 2000 * ptUnit,
+    slAtTp1: wantBull ? close + 500 * ptUnit : close - 500 * ptUnit,
+    tp2: wantBull ? close + 3500 * ptUnit : close - 3500 * ptUnit,
+    slAtTp2: wantBull ? close + 2000 * ptUnit : close - 2000 * ptUnit,
+    tp3: wantBull ? close + 5000 * ptUnit : close - 5000 * ptUnit,
+    tag: parts.join("+"),
+    details: {
+      h1OB: hitH1OB ? [hitH1OB.bottom, hitH1OB.top] : null,
+      h1FVG: hitH1FVG ? [hitH1FVG.bottom, hitH1FVG.top] : null,
+      inSweetSpot618: inH1SweetSpot618,
+      sweepPrice: m15Sweep ? m15Sweep.sweptPrice : null,
+      chochPrice: hasM15CHoCH ? m15CHoCH.brokenPrice : null,
+      pa,
+    },
+  };
 }
 
 // =========================================================================
@@ -1300,6 +1475,8 @@ async function upsertLiveStatsBoard(state, symbol, statsWebhookUrl, opts = {}) {
 
   const active = Array.isArray(state.activeTrades) ? state.activeTrades : [];
   const pending = Array.isArray(state.pendingLimits) ? state.pendingLimits : [];
+  const snTr = state.sniperTrade || null;
+  const snSt = state.sniperStats || { tp1: 0, tp2: 0, tp3: 0, sl: 0, netPts: 0 };
 
   // Structural hash (ignores pure price ticks so we don't spam git commits when nothing structural changed)
   const structuralHash = JSON.stringify({
@@ -1307,14 +1484,32 @@ async function upsertLiveStatsBoard(state, symbol, statsWebhookUrl, opts = {}) {
     d: [d.dateTH, d.signals, tp1Day, tp2Day, slDay, d.netPts],
     a: active.map((t) => [t.seq, t.dir, t.entry, Boolean(t.beMoved)]),
     p: pending.map((p) => [p.seq, p.dir, p.entry]),
+    sn: snTr ? [snTr.seq, snTr.dir, snTr.entry, snTr.stage || 0] : null,
+    sns: [snSt.tp1, snSt.tp2, snSt.tp3, snSt.sl, snSt.netPts],
     b: [biasH4, biasH1],
   });
 
   const structuralChanged = structuralHash !== state.statsBoardHash;
-  const shouldPushToDiscord = forceRecreate || forceUpdate || !state.statsMessageId || structuralChanged || active.length > 0;
+  const shouldPushToDiscord =
+    forceRecreate || forceUpdate || !state.statsMessageId || structuralChanged || active.length > 0 || Boolean(snTr);
   if (!shouldPushToDiscord) return false;
 
   const activeLines = [];
+  if (snTr) {
+    const isBuySn = snTr.dir === "BUY";
+    let floatTxt = "";
+    if (livePrice != null && Number.isFinite(livePrice)) {
+      const pts = Math.round(((isBuySn ? livePrice - snTr.entry : snTr.entry - livePrice)) / ptUnit);
+      floatTxt = ` | ตอนนี้ **${pts >= 0 ? "+" : ""}${pts} จุด**`;
+    }
+    const stgTxt =
+      snTr.stage >= 2
+        ? `🔥 ผ่าน TP2 แล้ว (ล็อกกำไร +2,000 ที่ \`${fmt(snTr.slAtTp2, symbol)}\` · ลุ้น TP3 +5,000)`
+        : snTr.stage === 1
+        ? `🔓 ผ่าน TP1 แล้ว (ล็อกกำไร +500 ที่ \`${fmt(snTr.slAtTp1, symbol)}\` · ลุ้น TP2 +3,500)`
+        : `🎯 ลุ้น TP1 \`${fmt(snTr.tp1, symbol)}\` (+2,000 จุด | SL \`${fmt(snTr.sl, symbol)}\`)`;
+    activeLines.push(`• **👑 [SNIPER #${snTr.seq || "?"}] ${snTr.dir} @ \`${fmt(snTr.entry, symbol)}\`**${floatTxt}\n  └ ${stgTxt}`);
+  }
   for (const tr of active) {
     const isBuy = tr.dir === "BUY";
     let floatTxt = "";
@@ -1334,20 +1529,33 @@ async function upsertLiveStatsBoard(state, symbol, statsWebhookUrl, opts = {}) {
     activeLines.push("💤 ยังไม่มีออเดอร์เปิดอยู่ — กำลังรอจังหวะ SMC คมๆ *(Gate: ปลดล็อกพร้อมเข้า)*");
   }
 
+  const snWins = (snSt.tp1 || 0) + (snSt.tp2 || 0) + (snSt.tp3 || 0);
+  const snTotal = snWins + (snSt.sl || 0);
+  const snWR = snTotal > 0 ? Math.round((snWins / snTotal) * 100) : 0;
+  const snLR = snTotal > 0 ? 100 - snWR : 0;
+  const snSign = (snSt.netPts || 0) >= 0 ? "+" : "";
+  const sniperFieldVal =
+    snTotal > 0
+      ? [
+          `🏆 TP3 (+5,000) \`${snSt.tp3}\` | 🔥 TP2 (+3,500) \`${snSt.tp2}\` | 🎯 TP1 (+2,000) \`${snSt.tp1}\` | 🛑 SL (-1,000) \`${snSt.sl}\``,
+          `✅ **ชนะ ${snWins} ไม้ (${snWR}%)** | ❌ **แพ้ ${snSt.sl} ไม้ (${snLR}%)** | รวม **${snSign}${snSt.netPts.toLocaleString()} จุด**`,
+        ].join("\n")
+      : "🎯 กำลังคัดจังหวะโหด H1/H4 อยู่ *(SL 1,000 / TP 2,000–5,000 จุด · สัปดาห์ละ ~1–3 ไม้)*";
+
   const color = s.netPts > 0 ? 0x22c55e : s.netPts < 0 ? 0xef4444 : 0xf5c542;
   const payload = {
     username: "SMC Win Rate Board",
     embeds: [
       {
-        title: `📊 บอร์ดสถิติ & Win Rate สด · ${symbol} (Mode B)`,
+        title: `📊 บอร์ดสถิติ & Win Rate สด · ${symbol} (M15 + Sniper H1/H4)`,
         description: [
           `${buildWinRateBar(winRateAll, totalAll > 0)}  **ชนะ ${winRateAll}%** | **แพ้ ${lossRateAll}%**`,
-          `💰 **กำไรสะสมสุทธิ**: **${signAll}${s.netPts.toLocaleString()} จุด** (\`${signAll}$${usdAll}\` · ~${signAll}$${usdAll} ต่อ 0.01 lot)`,
+          `💰 **กำไรสะสม M15 สุทธิ**: **${signAll}${s.netPts.toLocaleString()} จุด** (\`${signAll}$${usdAll}\` · ~${signAll}$${usdAll} ต่อ 0.01 lot)`,
         ].join("\n"),
         color,
         fields: [
           {
-            name: `🏅 สถิติสะสมทั้งหมด (${totalAll} ไม้ปิดผล)`,
+            name: `🏅 สถิติสะสม M15 ทั้งหมด (${totalAll} ไม้ปิดผล)`,
             value: [
               `🏆 **TP2 (+1,000 จุด)**: \`${tp2All} ไม้\` (${tp2RateAll}%) | 🎯 **TP1 (+500/กันทุน)**: \`${tp1All} ไม้\` | 🛑 **SL (-500 จุด)**: \`${slAll} ไม้\``,
               `✅ **รวมชนะทั้งหมด**: **${winsAll} ไม้ (${winRateAll}%)** | ❌ **แพ้**: **${slAll} ไม้ (${lossRateAll}%)**`,
@@ -1355,7 +1563,12 @@ async function upsertLiveStatsBoard(state, symbol, statsWebhookUrl, opts = {}) {
             inline: false,
           },
           {
-            name: `📅 ผลงานวันนี้ (${th.dateDisplayTH})`,
+            name: `👑 สถิติ Sniper ถือยาว H1/H4 (${snTotal} ไม้ปิดผล)`,
+            value: sniperFieldVal,
+            inline: false,
+          },
+          {
+            name: `📅 ผลงาน M15 วันนี้ (${th.dateDisplayTH})`,
             value:
               closedDay > 0
                 ? [
@@ -1374,7 +1587,7 @@ async function upsertLiveStatsBoard(state, symbol, statsWebhookUrl, opts = {}) {
           { name: "💵 ราคาทองล่าสุด", value: livePrice != null ? `**${fmt(livePrice, symbol)}**` : "--", inline: true },
         ],
         footer: {
-          text: `SMC v2.45 Live Win Rate Board (อัปเดตกล่องเดียวไม่รกแชท) • ล่าสุด ${formatTHTime(nowSec)} น.`,
+          text: `SMC v2.48 Live Win Rate Board (M15 + Sniper H1/H4) • ล่าสุด ${formatTHTime(nowSec)} น.`,
         },
       },
     ],
@@ -1909,6 +2122,355 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
 }
 
 // =========================================================================
+// NEW v2.48: Track Active 🎯 SNIPER H1/H4 Swing Trade (Multi-Stage Trailing Lock!)
+// Stage 0 -> SL -1,000 | TP1 +2,000 (lock +500) | TP2 +3,500 (lock +2,000) | TP3 +5,000!
+// =========================================================================
+function formatSniperScoreboard(snSt) {
+  const s = snSt || { tp1: 0, tp2: 0, tp3: 0, sl: 0, netPts: 0 };
+  const wins = (s.tp1 || 0) + (s.tp2 || 0) + (s.tp3 || 0);
+  const total = wins + (s.sl || 0);
+  const wr = total > 0 ? Math.round((wins / total) * 100) : 0;
+  const lr = total > 0 ? 100 - wr : 0;
+  const sign = (s.netPts || 0) >= 0 ? "+" : "";
+  return `👑 **สถิติ Sniper H1/H4**: 🏆 TP3 \`${s.tp3 || 0}\` | 🔥 TP2 \`${s.tp2 || 0}\` | 🎯 TP1 \`${s.tp1 || 0}\` | 🛑 SL \`${
+    s.sl || 0
+  }\` · ✅ **ชนะ ${wins} (${wr}%)** | ❌ **แพ้ ${s.sl || 0} (${lr}%)** | รวม **${sign}${(s.netPts || 0).toLocaleString()} จุด**`;
+}
+
+async function checkActiveSniperTrade(state, m15, symbol, webhookUrl) {
+  const tr = state.sniperTrade;
+  if (!tr) return false;
+  if (!state.sniperStats) state.sniperStats = { tp1: 0, tp2: 0, tp3: 0, sl: 0, netPts: 0 };
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const liveBar = m15[m15.length - 1];
+  const latestPrice = liveBar ? liveBar.close : m15[m15.length - 2].close;
+
+  // Multi-day swing hold: expire stale sniper trade only after 5 days (120 hours)
+  if (nowSec - (tr.time || 0) > 120 * 3600) {
+    console.log(`EXPIRED STALE SNIPER (>120h): [SNIPER #${tr.seq}] ${tr.dir} @ ${fmt(tr.entry, symbol)}`);
+    state.sniperTrade = null;
+    return true;
+  }
+
+  const isBuy = tr.dir === "BUY";
+  const curStage = Number(tr.stage) || 0;
+  const startTime = curStage > 0 && tr.stageBarTime ? tr.stageBarTime : tr.time;
+  const barsAfter = m15.filter((b) => b.time > startTime);
+  const evalBars = [...barsAfter];
+  if (!evalBars.length && liveBar && liveBar.time === startTime) {
+    evalBars.push({ time: liveBar.time, open: latestPrice, high: latestPrice, low: latestPrice, close: latestPrice });
+  }
+  if (!evalBars.length) return false;
+
+  const hitSL = (b, lv) => (isBuy ? b.low <= lv : b.high >= lv);
+  const hitTP = (b, lv) => (isBuy ? b.high >= lv : b.low <= lv);
+
+  let simStage = curStage;
+  let promotedTo = 0; // 1 = hit TP1 (+2,000), 2 = hit TP2 (+3,500)
+  let outcome = null; // "SL" | "TP1_LOCK" | "TP2_LOCK" | "TP3"
+  let changed = false;
+
+  for (const bar of evalBars) {
+    if (simStage === 0) {
+      if (hitSL(bar, tr.sl)) {
+        outcome = "SL";
+        break;
+      }
+      if (hitTP(bar, tr.tp3)) {
+        outcome = "TP3";
+        break;
+      }
+      if (hitTP(bar, tr.tp2)) {
+        simStage = 2;
+        tr.stage = 2;
+        tr.stageBarTime = bar.time;
+        promotedTo = 2;
+        changed = true;
+        continue;
+      }
+      if (hitTP(bar, tr.tp1)) {
+        simStage = 1;
+        tr.stage = 1;
+        tr.stageBarTime = bar.time;
+        promotedTo = 1;
+        changed = true;
+        continue;
+      }
+    } else if (simStage === 1) {
+      if (hitTP(bar, tr.tp3)) {
+        outcome = "TP3";
+        break;
+      }
+      if (hitTP(bar, tr.tp2)) {
+        simStage = 2;
+        tr.stage = 2;
+        tr.stageBarTime = bar.time;
+        promotedTo = 2;
+        changed = true;
+        continue;
+      }
+      if (hitSL(bar, tr.slAtTp1)) {
+        outcome = "TP1_LOCK";
+        break;
+      }
+    } else if (simStage === 2) {
+      if (hitTP(bar, tr.tp3)) {
+        outcome = "TP3";
+        break;
+      }
+      if (hitSL(bar, tr.slAtTp2)) {
+        outcome = "TP2_LOCK";
+        break;
+      }
+    }
+  }
+
+  const label = `${tr.dir} @ ${fmt(tr.entry, symbol)}`;
+
+  if (outcome === "TP3") {
+    state.sniperStats.tp3 += 1;
+    state.sniperStats.netPts += 5000;
+    state.sniperLastClosed = { dir: tr.dir, closedAt: nowSec, outcome: "TP3" };
+    state.sniperTrade = null;
+    await sendDiscord(webhookUrl, {
+      username: "SMC Sniper H1/H4",
+      embeds: [
+        {
+          title: `🏆👑 [SNIPER #${tr.seq}] ชนเป้าใหญ่ HIT TP3! (+5,000 จุด / R:R 1:5) · ${symbol}`,
+          description: [
+            `ออเดอร์ถือยาว **${label}** วิ่งทะลุเป้าสูงสุด **TP3 \`${fmt(tr.tp3, symbol)}\` (+5,000 จุด / +$50 ต่อ 0.01 lot)** เรียบร้อยแล้วครับ! 🔥🎉`,
+            "",
+            formatSniperScoreboard(state.sniperStats),
+          ].join("\n"),
+          color: 0xf5c542,
+          footer: { text: `SMC v2.48 Sniper Closed (TP3 +5,000) • เวลาไทย ${formatTHTime(nowSec)}` },
+        },
+      ],
+    });
+    console.log(`SNIPER CLOSED [TP3 +5000]: [SNIPER #${tr.seq}] ${label}`);
+    return true;
+  }
+
+  if (outcome === "TP2_LOCK") {
+    state.sniperStats.tp2 += 1;
+    state.sniperStats.netPts += 2000;
+    state.sniperLastClosed = { dir: tr.dir, closedAt: nowSec, outcome: "TP2_LOCK" };
+    state.sniperTrade = null;
+    await sendDiscord(webhookUrl, {
+      username: "SMC Sniper H1/H4",
+      embeds: [
+        {
+          title: `🔥👑 [SNIPER #${tr.seq}] ปิดจบ TP2! (เคยเกิน +3,500 → ปิดล็อกกำไร +2,000 จุด) · ${symbol}`,
+          description: [
+            `ออเดอร์ถือยาว **${label}** ผ่าน **TP2 (+3,500 จุด)** แล้ว ย้อนมาปิดที่จุดล็อกกำไร **\`${fmt(tr.slAtTp2, symbol)}\` (+2,000 จุด)** กำไรก้อนใหญ่ปลอดภัยครับ!`,
+            "",
+            formatSniperScoreboard(state.sniperStats),
+          ].join("\n"),
+          color: 0x22c55e,
+          footer: { text: `SMC v2.48 Sniper Closed (TP2 Lock +2,000) • เวลาไทย ${formatTHTime(nowSec)}` },
+        },
+      ],
+    });
+    console.log(`SNIPER CLOSED [TP2 Lock +2000]: [SNIPER #${tr.seq}] ${label}`);
+    return true;
+  }
+
+  if (outcome === "TP1_LOCK") {
+    state.sniperStats.tp1 += 1;
+    state.sniperStats.netPts += 500;
+    state.sniperLastClosed = { dir: tr.dir, closedAt: nowSec, outcome: "TP1_LOCK" };
+    state.sniperTrade = null;
+    await sendDiscord(webhookUrl, {
+      username: "SMC Sniper H1/H4",
+      embeds: [
+        {
+          title: `🎯👑 [SNIPER #${tr.seq}] ปิดจบ TP1! (เคยเกิน +2,000 → ปิดล็อกกำไร +500 จุด) · ${symbol}`,
+          description: [
+            `ออเดอร์ถือยาว **${label}** ผ่าน **TP1 (+2,000 จุด)** แล้ว ย้อนมาปิดจุดล็อกกำไร **\`${fmt(tr.slAtTp1, symbol)}\` (+500 จุด)** *(ถ้าแบ่งปิด 50% ที่ TP1 ได้เฉลี่ย +1,250 จุดครับ)*`,
+            "",
+            formatSniperScoreboard(state.sniperStats),
+          ].join("\n"),
+          color: 0x14b8a6,
+          footer: { text: `SMC v2.48 Sniper Closed (TP1 Lock +500) • เวลาไทย ${formatTHTime(nowSec)}` },
+        },
+      ],
+    });
+    console.log(`SNIPER CLOSED [TP1 Lock +500]: [SNIPER #${tr.seq}] ${label}`);
+    return true;
+  }
+
+  if (outcome === "SL") {
+    state.sniperStats.sl += 1;
+    state.sniperStats.netPts -= 1000;
+    state.sniperLastClosed = { dir: tr.dir, closedAt: nowSec, outcome: "SL" };
+    state.sniperTrade = null;
+    await sendDiscord(webhookUrl, {
+      username: "SMC Sniper H1/H4",
+      embeds: [
+        {
+          title: `🛑👑 [SNIPER #${tr.seq}] ปิดขาดทุน SL (-1,000 จุด) · ${symbol}`,
+          description: [
+            `ออเดอร์ถือยาว **${label}** ชน Stop Loss **\`${fmt(tr.sl, symbol)}\` (-1,000 จุด / -$10)**`,
+            "",
+            formatSniperScoreboard(state.sniperStats),
+          ].join("\n"),
+          color: 0xef4444,
+          footer: { text: `SMC v2.48 Sniper Closed (SL -1,000) • เวลาไทย ${formatTHTime(nowSec)}` },
+        },
+      ],
+    });
+    console.log(`SNIPER CLOSED [SL -1000]: [SNIPER #${tr.seq}] ${label}`);
+    return true;
+  }
+
+  // Still open: notify stage promotion!
+  if (promotedTo === 2) {
+    await sendDiscord(webhookUrl, {
+      username: "SMC Sniper H1/H4",
+      embeds: [
+        {
+          title: `🔥👑 [SNIPER #${tr.seq}] HIT TP2 (+3,500 จุด) แล้ว! เลื่อน SL ล็อก +2,000 จุด · ${symbol}`,
+          description: [
+            `ออเดอร์ถือยาว **${label}** วิ่งผ่าน **TP2 \`${fmt(tr.tp2, symbol)}\` (+3,500 จุด)** แล้ว! *(ราคาล่าสุด \`${fmt(latestPrice, symbol)}\`)*`,
+            `✅ **ทำตอนนี้**: แบ่งปิดเก็บกำไรเพิ่ม แล้วเลื่อน SL ล็อกกำไร **+2,000 จุด** ที่ **\`${fmt(tr.slAtTp2, symbol)}\`** ถือลุ้นเป้าใหญ่ **TP3 (+5,000 จุด)** ที่ **\`${fmt(tr.tp3, symbol)}\`**!`,
+          ].join("\n"),
+          color: 0xf59e0b,
+          footer: { text: `SMC v2.48 Sniper TP2 Hit (+3,500) • เวลาไทย ${formatTHTime(nowSec)}` },
+        },
+      ],
+    });
+    console.log(`SNIPER HIT TP2 (+3500): [SNIPER #${tr.seq}] ${label}`);
+  } else if (promotedTo === 1) {
+    await sendDiscord(webhookUrl, {
+      username: "SMC Sniper H1/H4",
+      embeds: [
+        {
+          title: `🎯👑 [SNIPER #${tr.seq}] HIT TP1 (+2,000 จุด) แล้ว! เลื่อน SL ล็อก +500 จุด · ${symbol}`,
+          description: [
+            `ออเดอร์ถือยาว **${label}** วิ่งผ่าน **TP1 \`${fmt(tr.tp1, symbol)}\` (+2,000 จุด)** แล้ว! *(ราคาล่าสุด \`${fmt(latestPrice, symbol)}\`)*`,
+            `✅ **ทำตอนนี้**: แบ่งปิดทำกำไร 50% + เลื่อน SL ล็อกกำไร **+500 จุด** ที่ **\`${fmt(tr.slAtTp1, symbol)}\`** *(การันตีบวกแล้ว ไม่มีทางกลับไป SL!)* แล้วถือลุ้น **TP2 (+3,500)** / **TP3 (+5,000)**!`,
+          ].join("\n"),
+          color: 0xf5c542,
+          footer: { text: `SMC v2.48 Sniper TP1 Hit (+2,000) • เวลาไทย ${formatTHTime(nowSec)}` },
+        },
+      ],
+    });
+    console.log(`SNIPER HIT TP1 (+2000): [SNIPER #${tr.seq}] ${label}`);
+  }
+
+  return changed;
+}
+
+async function handleSniperScan(state, m15, rsi, atr, { symbol, biasH4, biasH1, h1Zones, livePrice, newsInfo, webhookUrl }) {
+  if (state.sniperTrade) return false; // Strictly 1 Sniper swing trade at a time!
+
+  // Stricter ±60 min USD Red News blackout for Sniper swing entries!
+  if (newsInfo.blockedEvent || (newsInfo.upcomingWarning && newsInfo.upcomingWarning.diffMin <= 60)) {
+    return false;
+  }
+
+  const sniperSig = scanSniperSignal(m15, rsi, atr, { symbol, biasH4, biasH1, h1Zones });
+  if (!sniperSig) return false;
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const ptUnit = getFixedPointUnit(symbol);
+  const snKey = `SNIPER|${symbol}|${sniperSig.dir}|${sniperSig.time}`;
+  if (state.sniperSentKeys.includes(snKey)) return false;
+
+  // 6-hour same-direction cooldown after a Sniper SL
+  if (
+    state.sniperLastClosed &&
+    state.sniperLastClosed.outcome === "SL" &&
+    state.sniperLastClosed.dir === sniperSig.dir &&
+    nowSec - state.sniperLastClosed.closedAt < 6 * 3600
+  ) {
+    console.log(`SNIPER COOLDOWN (6h after same-dir SL): skipped ${snKey}`);
+    return false;
+  }
+
+  const isBuy = sniperSig.dir === "BUY";
+  const slipPts = Math.round(((isBuy ? livePrice - sniperSig.entry : sniperSig.entry - livePrice)) / ptUnit);
+  // Sniper Invalidation (-350 pts against) & Anti-Chase (+350 pts ahead)
+  if (slipPts < -350 || slipPts > 350) {
+    console.log(`SNIPER SKIPPED (slip=${slipPts}pts out of [-350, +350]): ${snKey}`);
+    state.sniperSentKeys.push(snKey);
+    return true;
+  }
+
+  const seq = ++state.sniperSeq;
+  const det = sniperSig.details || {};
+  const confLines = [
+    `✅ **เทรนด์ใหญ่ตรงกัน 100%**: H4 ${biasLabel(biasH4)} + H1 ${biasLabel(biasH1)}`,
+    det.h1OB ? `✅ **H1 Order Block ใหญ่** (\`${fmt(det.h1OB[0], symbol)} – ${fmt(det.h1OB[1], symbol)}\`)` : null,
+    det.h1FVG ? `✅ **H1 Fair Value Gap ใหญ่** (\`${fmt(det.h1FVG[0], symbol)} – ${fmt(det.h1FVG[1], symbol)}\`)` : null,
+    det.inSweetSpot618
+      ? "🔥 **H1 Fibo โซนทองคำ Enter 61.8%–70.0%**"
+      : "✅ **H1 Discount / Premium Zone (Fibo 50%–78.6%)**",
+    det.sweepPrice ? `💎 **M15 กวาดสภาพคล่อง (Sweep)** (ไส้กวาด \`${fmt(det.sweepPrice, symbol)}\`)` : null,
+    det.chochPrice ? `✅ **M15 CHoCH กลับโครงสร้างยืนยัน** (ทะลุ \`${fmt(det.chochPrice, symbol)}\`)` : null,
+    det.pa ? `✅ **แท่งกลับตัว M15** \`${det.pa}\`` : null,
+  ].filter(Boolean);
+
+  await sendDiscord(webhookUrl, {
+    username: "SMC Sniper H1/H4",
+    embeds: [
+      {
+        title: `🎯👑 [SNIPER #${seq}] ถือยาว H1/H4 · ${isBuy ? "▲ BUY SNIPER" : "▼ SELL SNIPER"} (R:R 1:5) · ${symbol}`,
+        description: `🔥 **ซิกพิเศษคัดโหดระดับ H1/H4** *(แยกจากไม้สั้น M15 — แนะนำคุม Lot ให้พอดี SL 1,000 จุด!)*`,
+        color: 0xf5c542,
+        fields: [
+          { name: "Setup", value: `\`${sniperSig.tag}\``, inline: false },
+          { name: "🧩 องค์ประกอบ Sniper ครบ 4 เสาหลัก", value: confLines.join("\n"), inline: false },
+          {
+            name: "📍 เช็กราคาหน้างาน",
+            value: `ราคาล่าสุด **${fmt(livePrice, symbol)}** (${
+              slipPts <= 0 ? `ได้ราคาดีกว่าเดิม ${Math.abs(slipPts)} จุด!` : `ห่างจุดเข้า +${slipPts} จุด`
+            }) ✅ **เข้าได้เลย**`,
+            inline: false,
+          },
+          { name: "Entry", value: `**${fmt(sniperSig.entry, symbol)}**`, inline: true },
+          { name: "🛑 SL (-1,000 จุด)", value: `**${fmt(sniperSig.sl, symbol)}**`, inline: true },
+          { name: "🎯 TP1 (+2,000 จุด)", value: `**${fmt(sniperSig.tp1, symbol)}**`, inline: true },
+          { name: "🔥 TP2 (+3,500 จุด)", value: `**${fmt(sniperSig.tp2, symbol)}**`, inline: true },
+          { name: "🏆 TP3 (+5,000 จุด)", value: `**${fmt(sniperSig.tp3, symbol)}**`, inline: true },
+          { name: "R:R สูงสุด", value: "**1 : 5.0**", inline: true },
+          {
+            name: "🛡️ แผนแบ่งปิด & ล็อกกำไรแบบสายถือยาว",
+            value: [
+              `• ถึง **TP1 \`${fmt(sniperSig.tp1, symbol)}\` (+2,000)** → แบ่งปิด 50% + เลื่อน SL ล็อก **+500 จุด** ที่ \`${fmt(sniperSig.slAtTp1, symbol)}\``,
+              `• ถึง **TP2 \`${fmt(sniperSig.tp2, symbol)}\` (+3,500)** → เลื่อน SL ล็อก **+2,000 จุด** ที่ \`${fmt(sniperSig.slAtTp2, symbol)}\` ถือลุ้น **TP3 (+5,000)**!`,
+            ].join("\n"),
+            inline: false,
+          },
+        ],
+        footer: { text: `SMC v2.48 Sniper H1/H4 Swing Engine • เวลาไทย ${formatTHTime(sniperSig.time)}` },
+      },
+    ],
+  });
+
+  state.sniperSentKeys.push(snKey);
+  state.sniperTrade = {
+    id: snKey,
+    seq,
+    dir: sniperSig.dir,
+    tag: sniperSig.tag,
+    time: sniperSig.time,
+    entry: sniperSig.entry,
+    sl: sniperSig.sl,
+    tp1: sniperSig.tp1,
+    slAtTp1: sniperSig.slAtTp1,
+    tp2: sniperSig.tp2,
+    slAtTp2: sniperSig.slAtTp2,
+    tp3: sniperSig.tp3,
+    stage: 0,
+    stageBarTime: sniperSig.time,
+  };
+  console.log(`SENT SNIPER H1/H4 SIGNAL [SNIPER #${seq}]: ${snKey} (${sniperSig.tag}, slip=${slipPts}pts)`);
+  return true;
+}
+
+// =========================================================================
 // Main Entrypoint
 // =========================================================================
 async function main() {
@@ -1950,7 +2512,7 @@ async function main() {
   }
 
   if (MODE === "test") {
-    console.log(`Sending v2.45 (Mode B + Live Win Rate Board) test Discord alert for ${symbol}...`);
+    console.log(`Sending v2.48 (M15 Mode B + Sniper H1/H4) test Discord alert for ${symbol}...`);
     await sendTestAlert(webhookUrl, symbol, useTD);
     console.log("Test alert sent successfully!");
     return;
@@ -1963,7 +2525,7 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.47 Mode B + 2h Limit Expiry + Invalidation/Impulse Guards · 5m) via ${
+    `Scanning ${symbol} (v2.48 Dual-Engine: M15 Mode B + Sniper H1/H4 Swing · 5m) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );
@@ -1987,7 +2549,7 @@ async function main() {
     return;
   }
 
-  const { biasH4, biasH1, cacheUpdated } = await resolveHTFBias(state, symbol, useTD, tdKey);
+  const { biasH4, biasH1, h1Zones, cacheUpdated } = await resolveHTFBias(state, symbol, useTD, tdKey);
   if (cacheUpdated) changed = true;
 
   const ema20 = calcEMA(m15, 20);
@@ -1999,9 +2561,12 @@ async function main() {
   const limUpdated = await checkPendingLimits(state, m15, symbol, webhookUrl);
   if (limUpdated) changed = true;
 
-  // 1B. Always track ALL active open trades (BE +500->+100 / Smart Exit / TP / SL even during news!)
+  // 1B. Always track ALL active M15 trades AND active Sniper H1/H4 swing trade (even during news/rollover!)
   const tradeUpdated = await checkActiveTrades(state, m15, rsi, ema20, symbol, webhookUrl);
   if (tradeUpdated) changed = true;
+
+  const sniperTracked = await checkActiveSniperTrade(state, m15, symbol, webhookUrl);
+  if (sniperTracked) changed = true;
 
   const lastClosedIdx = m15.length - 2;
   const livePrice = m15[m15.length - 1] ? m15[m15.length - 1].close : m15[lastClosedIdx].close;
@@ -2310,6 +2875,18 @@ async function main() {
       console.log("No approaching Pre-Alert Limit zone within 150-650 pts (or <400 pts from active trade).");
     }
   }
+
+  // 4B. Scan for Ultra-Selective 🎯 SNIPER H1/H4 Swing Signal (SL 1,000 / TP 2,000-5,000 pts — independent from M15!)
+  const sniperSent = await handleSniperScan(state, m15, rsi, atr, {
+    symbol,
+    biasH4,
+    biasH1,
+    h1Zones,
+    livePrice,
+    newsInfo,
+    webhookUrl,
+  });
+  if (sniperSent) changed = true;
 
   // 5. Daily Summary Report at 23:30 TH (Mon-Fri) -> goes to Win Rate channel if configured (else main channel)
   const sentDaily = await maybeSendDailySummary(state, symbol, webhookUrl, statsWebhookUrl);

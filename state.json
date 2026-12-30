@@ -60,45 +60,28 @@
     "SEQ_41",
     "SEQ_48"
   ],
-  "activeTrades": [
-    {
-      "id": "LIM|SELL|1798596900|355139",
-      "seq": 49,
-      "source": "LIMIT",
-      "tag": "PreLimit+FVG",
-      "dir": "SELL",
-      "time": 1798596900,
-      "entry": 3551.38859,
-      "sl": 3556.38859,
-      "tp1": 3546.38859,
-      "beSL": 3550.38859,
-      "tp": 3541.38859,
-      "beMoved": false,
-      "warnedBad": false,
-      "filledAtSec": 1798597524
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "tradeSeq": 49,
   "lastClosed": {
     "dir": "SELL",
-    "entry": 3544.96792,
-    "closedAt": 1798594824,
+    "entry": 3551.38859,
+    "closedAt": 1798607122,
     "outcome": "SL"
   },
   "stats": {
     "tp": 11,
     "be": 14,
-    "sl": 10,
-    "netPts": 7400
+    "sl": 11,
+    "netPts": 6900
   },
   "dailyStats": {
     "dateTH": "2026-12-30",
     "signals": 6,
     "tp": 2,
     "be": 0,
-    "sl": 3,
-    "netPts": 500,
+    "sl": 4,
+    "netPts": 0,
     "reportSent": false
   },
   "sniperTrade": null,
@@ -113,11 +96,37 @@
     "netPts": 0
   },
   "slMemory": {
-    "byGrade": {},
-    "bySetup": {},
-    "bySession": {},
-    "byReason": {},
-    "recentSLs": []
+    "byGrade": {
+      "PRE_LIMIT": {
+        "w": 0,
+        "l": 1
+      }
+    },
+    "bySetup": {
+      "PRE_LIMIT": {
+        "w": 0,
+        "l": 1
+      }
+    },
+    "bySession": {
+      "ASIA": {
+        "w": 0,
+        "l": 1
+      }
+    },
+    "byReason": {
+      "NORMAL_SL": 1
+    },
+    "recentSLs": [
+      {
+        "dir": "SELL",
+        "setupType": "PRE_LIMIT",
+        "gradeKey": "PRE_LIMIT",
+        "session": "ASIA",
+        "reason": "NORMAL_SL",
+        "time": 1798607122
+      }
+    ]
   },
   "htfCache": {
     "symbol": "XAU/USD",
@@ -199,6 +208,6 @@
     ]
   },
   "statsMessageId": "1587508132685287638",
-  "statsBoardHash": "{\"s\":[14,11,10,7400],\"d\":[\"2026-12-30\",6,0,2,3,500],\"a\":[[49,\"SELL\",3551.38859,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📝 เริ่มเก็บสถิติแยกเกรด & วิเคราะห์สาเหตุ SL ตั้งแต่ไม้ถัดไป *(แบบสายกลาง: แปะป้ายเตือน ไม่แบนซิกอัตโนมัติ)*\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "30 ธ.ค. 12:00"
+  "statsBoardHash": "{\"s\":[14,11,11,6900],\"d\":[\"2026-12-30\",6,0,2,4,0],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `0%` (0W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`)\",\"b\":[-1,-1]}",
+  "lastUpdatedTH": "30 ธ.ค. 12:05"
 }

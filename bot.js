@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.49 — 24/7 Cloud Bot (M15 Mode B + 🎯 SNIPER H1/H4 + 🧠 SL Post-Mortem Memory Warnings!)
+// SMC + Fibo v2.50 — 24/7 Cloud Bot (Fast 3m Scan + Instant M15 Close Sync + Dual-Engine + SL Memory!)
 // Zero npm dependencies! Runs every 5 minutes via cron-job.org -> GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
@@ -2142,12 +2142,12 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
       continue;
     }
 
-    // If a LIMIT order JUST filled in this exact run, wait until the next 5-min check before evaluating TP/SL
-    if (tr.justFilled) {
+    // If a LIMIT order JUST filled in this exact run, clear flag and evaluate ONLY current livePrice
+    // (never pre-fill wicks on filledBar, yet catch instant SL/TP1/TP2 without waiting another 3-min cycle!)
+    const justFilledNow = Boolean(tr.justFilled);
+    if (justFilledNow) {
       delete tr.justFilled;
       changed = true;
-      stillOpen.push(tr);
-      continue;
     }
 
     const isBuy = tr.dir === "BUY";
@@ -2195,10 +2195,16 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
       }
     } else {
       // Not yet past TP1 (+500 pts): simulate chronologically starting with simBeMoved = false!
-      const barsSince = m15.filter((b) => b.time > tr.time);
-      const evalBars = [...barsSince];
-      if (!evalBars.length && liveBar && liveBar.time === tr.time) {
-        evalBars.push({ time: liveBar.time, open: latestPrice, high: latestPrice, low: latestPrice, close: latestPrice });
+      let evalBars = [];
+      if (justFilledNow) {
+        // Check strictly livePrice right now (guaranteed AFTER fill, zero pre-fill wick false triggers!)
+        evalBars = [{ time: liveBar ? liveBar.time : tr.time, open: latestPrice, high: latestPrice, low: latestPrice, close: latestPrice }];
+      } else {
+        const barsSince = m15.filter((b) => b.time > tr.time);
+        evalBars = [...barsSince];
+        if (!evalBars.length && liveBar && liveBar.time === tr.time) {
+          evalBars.push({ time: liveBar.time, open: latestPrice, high: latestPrice, low: latestPrice, close: latestPrice });
+        }
       }
 
       if (!evalBars.length) {
@@ -2741,6 +2747,35 @@ async function handleSniperScan(state, m15, rsi, atr, { symbol, biasH4, biasH1, 
 }
 
 // =========================================================================
+// NEW v2.50: Promote Completed M15 Bar Immediately at :00/:15/:30/:45!
+// Fixes Twelve Data 30-60s rollover lag that previously delayed entry signals by +5 full minutes!
+// =========================================================================
+function promoteClosedM15Rollover(m15, nowSec = Math.floor(Date.now() / 1000)) {
+  if (!Array.isArray(m15) || !m15.length) return false;
+  const lastBar = m15[m15.length - 1];
+  const ageSec = nowSec - lastBar.time;
+  // Promote ONLY if lastBar finished its 15-min window (>=900s) and is fresh (<1800s, not a holiday freeze!)
+  if (ageSec >= 900 && ageSec < 1800) {
+    const synthTime = Math.floor(nowSec / 900) * 900;
+    if (synthTime > lastBar.time) {
+      m15.push({
+        time: synthTime,
+        open: lastBar.close,
+        high: lastBar.close,
+        low: lastBar.close,
+        close: lastBar.close,
+        _synthetic: true,
+      });
+      console.log(
+        `Synced M15 close immediately: promoted ${formatTHTime(lastBar.time)} to closed (synth live bar ${formatTHTime(synthTime)}).`
+      );
+      return true;
+    }
+  }
+  return false;
+}
+
+// =========================================================================
 // Main Entrypoint
 // =========================================================================
 async function main() {
@@ -2795,7 +2830,7 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.49 Dual-Engine + SL Post-Mortem Memory · 5m) via ${
+    `Scanning ${symbol} (v2.50 Fast 3m + Instant M15 Close Sync + Dual-Engine + SL Memory) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );
@@ -2804,6 +2839,20 @@ async function main() {
   let changed = Boolean(state._repaired);
   const dailyReset = ensureDailyStats(state);
   if (dailyReset.reset) changed = true;
+
+  // Save API quota during Daily Rollover (03:45-06:00 TH) when 0 trades & 0 limits are open!
+  if (
+    useTD &&
+    !FORCE_SEND &&
+    isRolloverWindowTH() &&
+    state.activeTrades.length === 0 &&
+    state.pendingLimits.length === 0 &&
+    !state.sniperTrade
+  ) {
+    console.log("Rollover Window (03:45–06:00 TH) with 0 open trades/limits — skipping Twelve Data fetch to save quota.");
+    if (changed) saveState(state);
+    return;
+  }
 
   // 0. Check USD High-Impact News Calendar (cached every 6h)
   const newsInfo = await resolveUSDNewsState(state);
@@ -2818,6 +2867,9 @@ async function main() {
     if (changed) saveState(state);
     return;
   }
+
+  // Immediately promote just-finished M15 candle at :00/:15/:30/:45 if Twelve Data hasn't opened next bar yet!
+  promoteClosedM15Rollover(m15, Math.floor(Date.now() / 1000));
 
   const { biasH4, biasH1, h1Zones, cacheUpdated } = await resolveHTFBias(state, symbol, useTD, tdKey);
   if (cacheUpdated) changed = true;

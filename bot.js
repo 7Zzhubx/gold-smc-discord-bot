@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.50 — 24/7 Cloud Bot (Fast 3m Scan + Instant M15 Close Sync + Dual-Engine + SL Memory!)
+// SMC + Fibo v2.51 — 24/7 Cloud Bot (Strict A+ & 3-Factor Pre-Limit + Fast 3m + Dual-Engine + SL Memory!)
 // Zero npm dependencies! Runs every 5 minutes via cron-job.org -> GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
@@ -268,10 +268,10 @@ function classifySetupType(tag, source) {
   return "SMC_OTHER";
 }
 
-function classifyGradeKey(htfAligned, score, isLimit = false) {
-  if (isLimit) return htfAligned ? "A+" : "PRE_LIMIT";
+function classifyGradeKey(htfAligned, score, isLimit = false, hasZone = true) {
+  if (isLimit) return htfAligned && score >= 3 ? "S+" : "PRE_LIMIT";
   if (htfAligned && score >= 3) return "S+";
-  if (htfAligned) return "A+";
+  if (htfAligned && score >= 2 && hasZone) return "A+";
   if (score >= 3) return "SMC_M15";
   return "SHORT_M15";
 }
@@ -1324,8 +1324,8 @@ function findPreAlertLimitPlan(candles, emaFast, emaSlow, atrArr, { symbol, bias
     const score =
       (structEv ? 1 : 0) + (overlapOB ? 1 : 0) + (overlapFVG ? 1 : 0) + (inFiboBand ? 1 : 0);
 
-    // Require at least 2 confluences (e.g. OB+Fibo, OB+CHoCH, FVG+Fibo, OB+FVG) so pre-alerts stay sharp!
-    if (score < 2) return;
+    // v2.51 (2A): Strict 3-factor confluence (must include OB or FVG + 2 more pillars like BOS/CHoCH + Fibo618/OB+FVG)!
+    if (score < 3 || (!overlapOB && !overlapFVG)) return;
 
     candidates.push({
       dir: wantBull ? "BUY" : "SELL",
@@ -2830,7 +2830,7 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.50 Fast 3m + Instant M15 Close Sync + Dual-Engine + SL Memory) via ${
+    `Scanning ${symbol} (v2.51 Strict A+ & 3-Factor Limit + Fast 3m + Dual-Engine + SL Memory) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );
@@ -2970,15 +2970,18 @@ async function main() {
         }
       } else {
         const seq = ++state.tradeSeq;
-        const sigGradeKey = classifyGradeKey(latestSig.htfAligned, score, false);
+        const hasRealZone = Boolean(
+          latestSig.smc && (latestSig.smc.hasOB || latestSig.smc.hasFVG || latestSig.smc.hasFibo)
+        );
+        const sigGradeKey = classifyGradeKey(latestSig.htfAligned, score, false, hasRealZone);
         const sigSetupType = classifySetupType(latestSig.tag, "SIGNAL");
         const sigSession = getTHSession(nowSec);
         const gradeBadge =
-          latestSig.htfAligned && score >= 3
+          sigGradeKey === "S+"
             ? "🔥 S+ เต็มระบบ SMC+เทรนด์ใหญ่"
-            : latestSig.htfAligned
-            ? "⭐ A+ ตามเทรนด์ใหญ่"
-            : score >= 3
+            : sigGradeKey === "A+"
+            ? "⭐ A+ ตามเทรนด์ใหญ่ (โซนครบ)"
+            : sigGradeKey === "SMC_M15"
             ? "🔥 SMC คม (M15)"
             : "⚡ เทรดสั้น M15";
 
@@ -3141,10 +3144,8 @@ async function main() {
         const seq = ++state.tradeSeq;
         const gradeBadge =
           prePlan.htfAligned && prePlan.smc.score >= 3
-            ? "🔥 S+ เต็มระบบ"
-            : prePlan.htfAligned
-            ? "⭐ A+ ตามเทรนด์ใหญ่"
-            : "⚡ M15 โซนสวย";
+            ? "🔥 S+ โซนซ้อนแน่น 3+ ข้อ"
+            : "⚡ M15 โซนซ้อนแน่น 3+ ข้อ";
 
         const fields = [
           {

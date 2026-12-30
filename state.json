@@ -83,13 +83,13 @@
       "tp": 3518.83055,
       "beMoved": true,
       "warnedBad": false,
+      "beMovedTime": 1798663500,
       "filledAtSec": 1798663339,
       "gradeKey": "S+",
       "setupType": "PRE_LIMIT",
       "htfAligned": true,
       "session": "NY",
-      "openedAt": 1798663339,
-      "beMovedTime": 1798663500
+      "openedAt": 1798663339
     }
   ],
   "pendingLimits": [],
@@ -196,7 +196,7 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499628,
+    "h1Bucket": 499629,
     "biasH4": -1,
     "h4Bucket": 124907,
     "h1Zones": {
@@ -268,5 +268,5 @@
   },
   "statsMessageId": "1587870529472299173",
   "statsBoardHash": "{\"s\":[16,11,13,6100],\"d\":[\"2026-12-31\",1,0,0,0,0],\"a\":[[55,\"SELL\",3528.83055,true]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`) · สวนเทรนด์ใหญ่ H4/H1 (`1`)\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "31 ธ.ค. 03:54"
+  "lastUpdatedTH": "31 ธ.ค. 04:00"
 }

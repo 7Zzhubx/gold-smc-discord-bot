@@ -18,7 +18,8 @@
     "XAU/USD|SELL|1798587000",
     "XAU/USD|SELL|1798592400",
     "XAU/USD|BUY|1798616700",
-    "XAU/USD|SELL|1798646400"
+    "XAU/USD|SELL|1798646400",
+    "XAU/USD|BUY|1798670700"
   ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873",
@@ -68,9 +69,30 @@
     "SEQ_48",
     "SEQ_52"
   ],
-  "activeTrades": [],
+  "activeTrades": [
+    {
+      "id": "XAU/USD|BUY|1798670700",
+      "seq": 56,
+      "source": "SIGNAL",
+      "tag": "SMC+CHoCH+FVG+Fibo618",
+      "gradeKey": "SMC_M15",
+      "setupType": "BOS_OB_FVG",
+      "htfAligned": false,
+      "session": "ASIA",
+      "openedAt": 1798671631,
+      "dir": "BUY",
+      "time": 1798670700,
+      "entry": 3537.35088,
+      "sl": 3532.35088,
+      "tp1": 3542.35088,
+      "beSL": 3538.35088,
+      "tp": 3547.35088,
+      "beMoved": false,
+      "warnedBad": false
+    }
+  ],
   "pendingLimits": [],
-  "tradeSeq": 55,
+  "tradeSeq": 56,
   "lastClosed": {
     "dir": "SELL",
     "entry": 3528.83055,
@@ -85,7 +107,7 @@
   },
   "dailyStats": {
     "dateTH": "2026-12-31",
-    "signals": 1,
+    "signals": 2,
     "tp": 0,
     "be": 1,
     "sl": 0,
@@ -177,7 +199,7 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499630,
+    "h1Bucket": 499631,
     "biasH4": -1,
     "h4Bucket": 124907,
     "h1Zones": {
@@ -248,6 +270,6 @@
     ]
   },
   "statsMessageId": "1587870529472299173",
-  "statsBoardHash": "{\"s\":[17,11,13,6200],\"d\":[\"2026-12-31\",1,1,0,0,100],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `50%` (1W/1L) | 🔥 S+ `100%` (1W/0L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`) · สวนเทรนด์ใหญ่ H4/H1 (`1`)\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "31 ธ.ค. 05:03"
+  "statsBoardHash": "{\"s\":[17,11,13,6200],\"d\":[\"2026-12-31\",2,1,0,0,100],\"a\":[[56,\"BUY\",3537.35088,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `50%` (1W/1L) | 🔥 S+ `100%` (1W/0L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`) · สวนเทรนด์ใหญ่ H4/H1 (`1`)\",\"b\":[-1,-1]}",
+  "lastUpdatedTH": "31 ธ.ค. 06:00"
 }

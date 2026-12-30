@@ -73,11 +73,6 @@
       "seq": 54,
       "source": "SIGNAL",
       "tag": "SMC+FVG+Fibo618",
-      "gradeKey": "A+",
-      "setupType": "FVG_FIBO",
-      "htfAligned": true,
-      "session": "NY",
-      "openedAt": 1798647325,
       "dir": "SELL",
       "time": 1798646400,
       "entry": 3528.09912,
@@ -85,8 +80,14 @@
       "tp1": 3523.09912,
       "beSL": 3527.09912,
       "tp": 3518.09912,
-      "beMoved": false,
-      "warnedBad": false
+      "beMoved": true,
+      "warnedBad": false,
+      "gradeKey": "A+",
+      "setupType": "FVG_FIBO",
+      "htfAligned": true,
+      "session": "NY",
+      "openedAt": 1798647325,
+      "beMovedTime": 1798647300
     }
   ],
   "pendingLimits": [],
@@ -260,6 +261,6 @@
     ]
   },
   "statsMessageId": "1587508132685287638",
-  "statsBoardHash": "{\"s\":[15,11,13,6000],\"d\":[\"2026-12-30\",10,1,2,6,-900],\"a\":[[54,\"SELL\",3528.09912,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `0%` (0W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`) · สวนเทรนด์ใหญ่ H4/H1 (`1`)\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "30 ธ.ค. 23:15"
+  "statsBoardHash": "{\"s\":[15,11,13,6000],\"d\":[\"2026-12-30\",10,1,2,6,-900],\"a\":[[54,\"SELL\",3528.09912,true]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `0%` (0W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`) · สวนเทรนด์ใหญ่ H4/H1 (`1`)\",\"b\":[-1,-1]}",
+  "lastUpdatedTH": "30 ธ.ค. 23:27"
 }

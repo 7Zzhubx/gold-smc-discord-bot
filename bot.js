@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.46 — 24/7 Cloud Discord Signal Bot (Mode B + Invalidation & Impulse Limit Guards + Live Win Rate Board!)
+// SMC + Fibo v2.47 — 24/7 Cloud Discord Signal Bot (Mode B + 2h Limit Expiry + Invalidation/Impulse Guards + Live Win Rate Board!)
 // Zero npm dependencies! Runs every 5 minutes via cron-job.org -> GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
@@ -1554,16 +1554,16 @@ async function checkPendingLimits(state, m15, symbol, webhookUrl) {
       continue;
     }
 
-    // Expire unfilled pending limit after 4 hours (or if price already ran past TP2 without filling!)
-    const expiredByTime = nowSec - (pl.createdAt || pl.time || 0) > 4 * 3600;
+    // Expire unfilled pending limit after 2 hours (or if price already ran past TP2 without filling!)
+    const expiredByTime = nowSec - (pl.createdAt || pl.time || 0) > 2 * 3600;
     const missedTP = isBuy ? livePrice >= pl.tp : livePrice <= pl.tp;
     if (expiredByTime || missedTP) {
       const reasonText = missedTP
         ? `ราคาวิ่งเลยเป้า **TP2 \`${fmt(pl.tp, symbol)}\`** ไปแล้วโดยไม่ได้ย้อนกลับมาเกี่ยวจุดเข้า \`${fmt(pl.entry, symbol)}\``
-        : `ผ่านไปเกิน **4 ชม.** แล้วราคายังไม่ลงมาแตะจุดเข้า \`${fmt(pl.entry, symbol)}\` (โซนเดิมเริ่มหมดความสดแล้ว)`;
+        : `ผ่านไปเกิน **2 ชม.** แล้วราคายังไม่มาแตะจุดเข้า \`${fmt(pl.entry, symbol)}\` (โซนเดิมเริ่มหมดความสดแล้ว)`;
       await sendLimitCancelledAlert(state, webhookUrl, pl, symbol, reasonText, livePrice, nowSec);
       console.log(
-        `EXPIRED UNFILLED LIMIT (${missedTP ? "missedTP" : "4h"} -> Discord notified) [แผน #${pl.seq || "?"}]: ${pl.dir} @ ${fmt(
+        `EXPIRED UNFILLED LIMIT (${missedTP ? "missedTP" : "2h"} -> Discord notified) [แผน #${pl.seq || "?"}]: ${pl.dir} @ ${fmt(
           pl.entry,
           symbol
         )}`
@@ -1963,7 +1963,7 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.46 Mode B + Invalidation/Impulse Guards + Live Win Rate Board · 5m) via ${
+    `Scanning ${symbol} (v2.47 Mode B + 2h Limit Expiry + Invalidation/Impulse Guards · 5m) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );

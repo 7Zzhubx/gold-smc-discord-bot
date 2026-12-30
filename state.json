@@ -50,50 +50,48 @@
     "PRE|XAU/USD|SELL|1791|124899",
     "PRE|XAU/USD|SELL|1782|124899",
     "PRE|XAU/USD|SELL|1779|124900",
-    "PRE|XAU/USD|SELL|1776|124900"
+    "PRE|XAU/USD|SELL|1776|124900",
+    "PRE|XAU/USD|SELL|1772|124902"
   ],
   "cancelledSeqs": [
     "SEQ_38",
     "SEQ_41"
   ],
-  "activeTrades": [
+  "activeTrades": [],
+  "pendingLimits": [
     {
-      "id": "XAU/USD|SELL|1798592400",
-      "seq": 46,
-      "source": "SIGNAL",
-      "tag": "SMC+Sweep+PA_Engulf",
+      "seq": 47,
       "dir": "SELL",
-      "time": 1798592400,
-      "entry": 3536.12592,
-      "sl": 3541.12592,
-      "tp1": 3531.12592,
-      "beSL": 3535.12592,
-      "tp": 3526.12592,
-      "beMoved": false,
-      "warnedBad": false
+      "tag": "PreLimit+OB",
+      "entry": 3544.96792,
+      "sl": 3549.96792,
+      "tp1": 3539.96792,
+      "beSL": 3543.96792,
+      "tp": 3534.96792,
+      "createdAt": 1798593921,
+      "createdBarTime": 1798593300
     }
   ],
-  "pendingLimits": [],
-  "tradeSeq": 46,
+  "tradeSeq": 47,
   "lastClosed": {
     "dir": "SELL",
-    "entry": 3540.61174,
-    "closedAt": 1798590632,
+    "entry": 3536.12592,
+    "closedAt": 1798593921,
     "outcome": "SL"
   },
   "stats": {
     "tp": 11,
     "be": 14,
-    "sl": 8,
-    "netPts": 8400
+    "sl": 9,
+    "netPts": 7900
   },
   "dailyStats": {
     "dateTH": "2026-12-30",
     "signals": 4,
     "tp": 2,
     "be": 0,
-    "sl": 1,
-    "netPts": 1500,
+    "sl": 2,
+    "netPts": 1000,
     "reportSent": false
   },
   "htfCache": {
@@ -113,6 +111,6 @@
     ]
   },
   "statsMessageId": "1587508132685287638",
-  "statsBoardHash": "{\"s\":[14,11,8,8400],\"d\":[\"2026-12-30\",4,0,2,1,1500],\"a\":[[46,\"SELL\",3536.12592,false]],\"p\":[],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "30 ธ.ค. 08:20"
+  "statsBoardHash": "{\"s\":[14,11,9,7900],\"d\":[\"2026-12-30\",4,0,2,2,1000],\"a\":[],\"p\":[[47,\"SELL\",3544.96792]],\"b\":[-1,-1]}",
+  "lastUpdatedTH": "30 ธ.ค. 08:25"
 }

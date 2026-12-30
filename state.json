@@ -97,12 +97,86 @@
     "netPts": 500,
     "reportSent": false
   },
+  "sniperTrade": null,
+  "sniperSeq": 0,
+  "sniperSentKeys": [],
+  "sniperLastClosed": null,
+  "sniperStats": {
+    "tp1": 0,
+    "tp2": 0,
+    "tp3": 0,
+    "sl": 0,
+    "netPts": 0
+  },
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
     "h1Bucket": 499610,
     "biasH4": -1,
-    "h4Bucket": 124902
+    "h4Bucket": 124902,
+    "h1Zones": {
+      "obs": [
+        {
+          "isBullish": false,
+          "top": 3639.88125,
+          "bottom": 3639.66293,
+          "time": 1798376400
+        },
+        {
+          "isBullish": false,
+          "top": 3640.26994,
+          "bottom": 3633.0548,
+          "time": 1798408800
+        },
+        {
+          "isBullish": false,
+          "top": 3599.32333,
+          "bottom": 3586.80057,
+          "time": 1798549200
+        }
+      ],
+      "fvgs": [
+        {
+          "isBullish": false,
+          "top": 3639.66293,
+          "bottom": 3634.81825,
+          "time": 1798383600
+        },
+        {
+          "isBullish": false,
+          "top": 3605.55255,
+          "bottom": 3596.18984,
+          "time": 1798542000
+        },
+        {
+          "isBullish": false,
+          "top": 3574.36228,
+          "bottom": 3566.84263,
+          "time": 1798560000
+        }
+      ],
+      "fibo": {
+        "swingHigh": 3623.31969,
+        "swingLow": 3537.44384,
+        "bull": {
+          "p500": 3580.381765,
+          "p618": 3570.2484147,
+          "p700": 3563.206595,
+          "p786": 3555.8212719
+        },
+        "bear": {
+          "p500": 3580.381765,
+          "p618": 3590.5151152999997,
+          "p700": 3597.5569349999996,
+          "p786": 3604.9422581
+        }
+      },
+      "structEv": {
+        "type": "BOS",
+        "isBullish": false,
+        "brokenPrice": 3585.25742
+      }
+    }
   },
   "newsCache": {
     "bucket": 83268,
@@ -114,6 +188,6 @@
     ]
   },
   "statsMessageId": "1587508132685287638",
-  "statsBoardHash": "{\"s\":[14,11,10,7400],\"d\":[\"2026-12-30\",5,0,2,3,500],\"a\":[],\"p\":[[49,\"SELL\",3551.38859]],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "30 ธ.ค. 09:10"
+  "statsBoardHash": "{\"s\":[14,11,10,7400],\"d\":[\"2026-12-30\",5,0,2,3,500],\"a\":[],\"p\":[[49,\"SELL\",3551.38859]],\"sn\":null,\"sns\":[0,0,0,0,0],\"b\":[-1,-1]}",
+  "lastUpdatedTH": "30 ธ.ค. 09:11"
 }

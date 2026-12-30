@@ -66,50 +66,28 @@
     "SEQ_48",
     "SEQ_52"
   ],
-  "activeTrades": [
-    {
-      "id": "LIM|SELL|1798638300|353294",
-      "seq": 53,
-      "source": "LIMIT",
-      "tag": "PreLimit+OB",
-      "gradeKey": "A+",
-      "setupType": "PRE_LIMIT",
-      "htfAligned": true,
-      "session": "NY",
-      "openedAt": 1798638689,
-      "dir": "SELL",
-      "time": 1798638300,
-      "filledAtSec": 1798638689,
-      "entry": 3532.93988,
-      "sl": 3537.93988,
-      "tp1": 3527.93988,
-      "beSL": 3531.93988,
-      "tp": 3522.93988,
-      "beMoved": false,
-      "warnedBad": false
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "tradeSeq": 53,
   "lastClosed": {
-    "dir": "BUY",
-    "entry": 3553.73718,
-    "closedAt": 1798624539,
+    "dir": "SELL",
+    "entry": 3532.93988,
+    "closedAt": 1798638861,
     "outcome": "SL"
   },
   "stats": {
     "tp": 11,
     "be": 15,
-    "sl": 12,
-    "netPts": 6500
+    "sl": 13,
+    "netPts": 6000
   },
   "dailyStats": {
     "dateTH": "2026-12-30",
     "signals": 9,
     "tp": 2,
     "be": 1,
-    "sl": 5,
-    "netPts": -400,
+    "sl": 6,
+    "netPts": -900,
     "reportSent": false
   },
   "sniperTrade": null,
@@ -128,12 +106,16 @@
       "PRE_LIMIT": {
         "w": 1,
         "l": 2
+      },
+      "A+": {
+        "w": 0,
+        "l": 1
       }
     },
     "bySetup": {
       "PRE_LIMIT": {
         "w": 1,
-        "l": 2
+        "l": 3
       }
     },
     "bySession": {
@@ -144,11 +126,16 @@
       "LONDON": {
         "w": 1,
         "l": 1
+      },
+      "NY": {
+        "w": 0,
+        "l": 1
       }
     },
     "byReason": {
       "NORMAL_SL": 1,
-      "COUNTER_TREND": 1
+      "COUNTER_TREND": 1,
+      "FAST_REVERSAL": 1
     },
     "recentSLs": [
       {
@@ -166,6 +153,14 @@
         "session": "LONDON",
         "reason": "COUNTER_TREND",
         "time": 1798624539
+      },
+      {
+        "dir": "SELL",
+        "setupType": "PRE_LIMIT",
+        "gradeKey": "A+",
+        "session": "NY",
+        "reason": "FAST_REVERSAL",
+        "time": 1798638861
       }
     ]
   },
@@ -249,6 +244,6 @@
     ]
   },
   "statsMessageId": "1587508132685287638",
-  "statsBoardHash": "{\"s\":[15,11,12,6500],\"d\":[\"2026-12-30\",9,1,2,5,-400],\"a\":[[53,\"SELL\",3532.93988,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`) · สวนเทรนด์ใหญ่ H4/H1 (`1`)\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "30 ธ.ค. 20:51"
+  "statsBoardHash": "{\"s\":[15,11,13,6000],\"d\":[\"2026-12-30\",9,1,2,6,-900],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `0%` (0W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`) · สวนเทรนด์ใหญ่ H4/H1 (`1`)\",\"b\":[-1,-1]}",
+  "lastUpdatedTH": "30 ธ.ค. 20:54"
 }

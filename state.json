@@ -68,51 +68,28 @@
     "SEQ_48",
     "SEQ_52"
   ],
-  "activeTrades": [
-    {
-      "id": "LIM|SELL|1798662600|352883",
-      "seq": 55,
-      "source": "LIMIT",
-      "tag": "PreLimit+FVG",
-      "dir": "SELL",
-      "time": 1798662600,
-      "entry": 3528.83055,
-      "sl": 3533.83055,
-      "tp1": 3523.83055,
-      "beSL": 3527.83055,
-      "tp": 3518.83055,
-      "beMoved": true,
-      "warnedBad": false,
-      "beMovedTime": 1798663500,
-      "filledAtSec": 1798663339,
-      "gradeKey": "S+",
-      "setupType": "PRE_LIMIT",
-      "htfAligned": true,
-      "session": "NY",
-      "openedAt": 1798663339
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "tradeSeq": 55,
   "lastClosed": {
     "dir": "SELL",
-    "entry": 3528.09912,
-    "closedAt": 1798648398,
+    "entry": 3528.83055,
+    "closedAt": 1798668196,
     "outcome": "TP1_BE"
   },
   "stats": {
     "tp": 11,
-    "be": 16,
+    "be": 17,
     "sl": 13,
-    "netPts": 6100
+    "netPts": 6200
   },
   "dailyStats": {
     "dateTH": "2026-12-31",
     "signals": 1,
     "tp": 0,
-    "be": 0,
+    "be": 1,
     "sl": 0,
-    "netPts": 0,
+    "netPts": 100,
     "reportSent": false
   },
   "sniperTrade": null,
@@ -135,11 +112,15 @@
       "A+": {
         "w": 1,
         "l": 1
+      },
+      "S+": {
+        "w": 1,
+        "l": 0
       }
     },
     "bySetup": {
       "PRE_LIMIT": {
-        "w": 1,
+        "w": 2,
         "l": 3
       },
       "FVG_FIBO": {
@@ -157,7 +138,7 @@
         "l": 1
       },
       "NY": {
-        "w": 1,
+        "w": 2,
         "l": 1
       }
     },
@@ -267,6 +248,6 @@
     ]
   },
   "statsMessageId": "1587870529472299173",
-  "statsBoardHash": "{\"s\":[16,11,13,6100],\"d\":[\"2026-12-31\",1,0,0,0,0],\"a\":[[55,\"SELL\",3528.83055,true]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`) · สวนเทรนด์ใหญ่ H4/H1 (`1`)\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "31 ธ.ค. 05:00"
+  "statsBoardHash": "{\"s\":[17,11,13,6200],\"d\":[\"2026-12-31\",1,1,0,0,100],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `50%` (1W/1L) | 🔥 S+ `100%` (1W/0L)\\n🔍 **สาเหตุ SL บ่อยสุด**: ตลาดเปลี่ยนโครงสร้างปกติ (`1`) · สวนเทรนด์ใหญ่ H4/H1 (`1`)\",\"b\":[-1,-1]}",
+  "lastUpdatedTH": "31 ธ.ค. 05:03"
 }

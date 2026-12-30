@@ -57,21 +57,25 @@
     "SEQ_38",
     "SEQ_41"
   ],
-  "activeTrades": [],
-  "pendingLimits": [
+  "activeTrades": [
     {
+      "id": "LIM|SELL|1798594200|354497",
       "seq": 47,
-      "dir": "SELL",
+      "source": "LIMIT",
       "tag": "PreLimit+OB",
+      "dir": "SELL",
+      "time": 1798594200,
+      "filledAtSec": 1798594523,
       "entry": 3544.96792,
       "sl": 3549.96792,
       "tp1": 3539.96792,
       "beSL": 3543.96792,
       "tp": 3534.96792,
-      "createdAt": 1798593921,
-      "createdBarTime": 1798593300
+      "beMoved": false,
+      "warnedBad": false
     }
   ],
+  "pendingLimits": [],
   "tradeSeq": 47,
   "lastClosed": {
     "dir": "SELL",
@@ -87,7 +91,7 @@
   },
   "dailyStats": {
     "dateTH": "2026-12-30",
-    "signals": 4,
+    "signals": 5,
     "tp": 2,
     "be": 0,
     "sl": 2,
@@ -111,6 +115,6 @@
     ]
   },
   "statsMessageId": "1587508132685287638",
-  "statsBoardHash": "{\"s\":[14,11,9,7900],\"d\":[\"2026-12-30\",4,0,2,2,1000],\"a\":[],\"p\":[[47,\"SELL\",3544.96792]],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "30 ธ.ค. 08:25"
+  "statsBoardHash": "{\"s\":[14,11,9,7900],\"d\":[\"2026-12-30\",5,0,2,2,1000],\"a\":[[47,\"SELL\",3544.96792,false]],\"p\":[],\"b\":[-1,-1]}",
+  "lastUpdatedTH": "30 ธ.ค. 08:35"
 }

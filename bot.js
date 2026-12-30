@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.48 — 24/7 Cloud Discord Bot (M15 Mode B + 🎯 SNIPER H1/H4 Swing Engine + Live Win Rate Board!)
+// SMC + Fibo v2.49 — 24/7 Cloud Bot (M15 Mode B + 🎯 SNIPER H1/H4 + 🧠 SL Post-Mortem Memory Warnings!)
 // Zero npm dependencies! Runs every 5 minutes via cron-job.org -> GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
@@ -102,6 +102,11 @@ function loadState() {
         if (tr.beMovedTime && Number.isFinite(Number(tr.beMovedTime))) cleaned.beMovedTime = Number(tr.beMovedTime);
         if (tr.filledAtSec && Number.isFinite(Number(tr.filledAtSec))) cleaned.filledAtSec = Number(tr.filledAtSec);
         if (tr.justFilled) cleaned.justFilled = true;
+        if (tr.gradeKey) cleaned.gradeKey = tr.gradeKey;
+        if (tr.setupType) cleaned.setupType = tr.setupType;
+        if (typeof tr.htfAligned === "boolean") cleaned.htfAligned = tr.htfAligned;
+        if (tr.session) cleaned.session = tr.session;
+        if (tr.openedAt && Number.isFinite(Number(tr.openedAt))) cleaned.openedAt = Number(tr.openedAt);
         return cleaned;
       });
       const sniperStats =
@@ -114,11 +119,12 @@ function loadState() {
               netPts: Number(raw.sniperStats.netPts) || 0,
             }
           : { tp1: 0, tp2: 0, tp3: 0, sl: 0, netPts: 0 };
+      const slMemory = normalizeSLMemory(raw.slMemory);
       return {
         sentKeys,
         sentPreKeys: Array.isArray(raw.sentPreKeys) ? raw.sentPreKeys.slice(-60) : [],
         cancelledSeqs,
-        activeTrades, // v2.48 Mode B: max 2 (1 risk-free TP1+ runner + 1 new trade >=400 pts away)
+        activeTrades, // v2.49 Mode B: max 2 (1 risk-free TP1+ runner + 1 new trade >=400 pts away)
         pendingLimits: Array.isArray(raw.pendingLimits) ? raw.pendingLimits.slice(-1) : [],
         tradeSeq: Number(raw.tradeSeq) || (stats.tp + stats.be + stats.sl),
         lastClosed: raw.lastClosed || null,
@@ -129,6 +135,7 @@ function loadState() {
         sniperSentKeys: Array.isArray(raw.sniperSentKeys) ? raw.sniperSentKeys.slice(-40) : [],
         sniperLastClosed: raw.sniperLastClosed || null,
         sniperStats,
+        slMemory,
         htfCache: raw.htfCache || null,
         newsCache: raw.newsCache || null,
         statsMessageId: raw.statsMessageId || null,
@@ -155,6 +162,7 @@ function loadState() {
     sniperSentKeys: [],
     sniperLastClosed: null,
     sniperStats: { tp1: 0, tp2: 0, tp3: 0, sl: 0, netPts: 0 },
+    slMemory: normalizeSLMemory(null),
     htfCache: null,
     newsCache: null,
     statsMessageId: null,
@@ -180,6 +188,7 @@ function saveState(st) {
     sniperSentKeys: (st.sniperSentKeys || []).slice(-40),
     sniperLastClosed: st.sniperLastClosed || null,
     sniperStats: st.sniperStats || { tp1: 0, tp2: 0, tp3: 0, sl: 0, netPts: 0 },
+    slMemory: normalizeSLMemory(st.slMemory),
     htfCache: st.htfCache || null,
     newsCache: st.newsCache || null,
     statsMessageId: st.statsMessageId || null,
@@ -187,6 +196,245 @@ function saveState(st) {
     lastUpdatedTH: formatTHTime(Math.floor(Date.now() / 1000)),
   };
   fs.writeFileSync(STATE_PATH, JSON.stringify(payload, null, 2) + "\n", "utf8");
+}
+
+// =========================================================================
+// NEW v2.49: 🧠 SL Post-Mortem Analyzer & Smart Advisory Memory (Zero Auto-Ban!)
+// =========================================================================
+function normalizeSLMemory(raw) {
+  const m = raw && typeof raw === "object" ? raw : {};
+  return {
+    byGrade: m.byGrade && typeof m.byGrade === "object" ? { ...m.byGrade } : {},
+    bySetup: m.bySetup && typeof m.bySetup === "object" ? { ...m.bySetup } : {},
+    bySession: m.bySession && typeof m.bySession === "object" ? { ...m.bySession } : {},
+    byReason: m.byReason && typeof m.byReason === "object" ? { ...m.byReason } : {},
+    recentSLs: Array.isArray(m.recentSLs) ? m.recentSLs.slice(-15) : [],
+  };
+}
+
+function getTHSession(unixSec = Math.floor(Date.now() / 1000)) {
+  const { hour } = getTHNowParts(unixSec * 1000);
+  if (hour >= 6 && hour < 14) return "ASIA";
+  if (hour >= 14 && hour < 19) return "LONDON";
+  return "NY";
+}
+
+function sessionLabelTH(sess) {
+  if (sess === "ASIA") return "เอเชีย (06–14 น.)";
+  if (sess === "LONDON") return "ลอนดอน (14–19 น.)";
+  return "นิวยอร์ก (19–04 น.)";
+}
+
+function gradeLabelTH(g) {
+  if (g === "S+") return "🔥 S+";
+  if (g === "A+") return "⭐ A+";
+  if (g === "SMC_M15") return "🔥 SMC M15";
+  if (g === "SHORT_M15") return "⚡ สั้น M15";
+  if (g === "PRE_LIMIT") return "⏳ Limit";
+  return g || "ทั่วไป";
+}
+
+function setupLabelTH(st) {
+  const map = {
+    BOS_OB_FVG: "CHoCH/BOS + OB/FVG",
+    SWEEP_PA: "Sweep + แท่งกลับตัว",
+    OB_PA: "OB + แท่งกลับตัว",
+    FVG_FIBO: "FVG + Fibo618",
+    FIBO_PA: "Fibo618 + PA",
+    PRE_LIMIT: "Pre-Alert Limit",
+  };
+  return map[st] || st || "SMC";
+}
+
+function reasonLabelTH(code) {
+  const map = {
+    COUNTER_TREND: "สวนเทรนด์ใหญ่ H4/H1",
+    FAST_REVERSAL: "โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที)",
+    STOP_HUNT: "โดนไส้กวาดหลอก (Stop Hunt)",
+    LOW_CONFLUENCE: "องค์ประกอบ SMC น้อย (ไม่มี OB/FVG)",
+    NORMAL_SL: "ตลาดเปลี่ยนโครงสร้างปกติ",
+  };
+  return map[code] || code;
+}
+
+function classifySetupType(tag, source) {
+  const t = String(tag || "");
+  if (source === "LIMIT" || t.startsWith("PreLimit")) return "PRE_LIMIT";
+  if ((t.includes("BOS") || t.includes("CHoCH")) && (t.includes("OB") || t.includes("FVG"))) return "BOS_OB_FVG";
+  if (t.includes("Sweep")) return "SWEEP_PA";
+  if (t.includes("OB")) return "OB_PA";
+  if (t.includes("FVG")) return "FVG_FIBO";
+  if (t.includes("FIBO618")) return "FIBO_PA";
+  return "SMC_OTHER";
+}
+
+function classifyGradeKey(htfAligned, score, isLimit = false) {
+  if (isLimit) return htfAligned ? "A+" : "PRE_LIMIT";
+  if (htfAligned && score >= 3) return "S+";
+  if (htfAligned) return "A+";
+  if (score >= 3) return "SMC_M15";
+  return "SHORT_M15";
+}
+
+function analyzeSLCause(tr, hitBar, nowSec, ptUnit) {
+  const reasons = [];
+  const isBuy = tr.dir === "BUY";
+  const openSec = tr.openedAt || tr.filledAtSec || tr.time || nowSec;
+  const durationMin = Math.max(1, Math.round((nowSec - openSec) / 60));
+  const setupType = tr.setupType || classifySetupType(tr.tag, tr.source);
+
+  if (tr.htfAligned === false) {
+    reasons.push({ code: "COUNTER_TREND", text: "⚠️ **สวนเทรนด์ใหญ่ H4/H1** (ความเสี่ยงโดนตบกลับตามเทรนด์หลักสูง)" });
+  }
+  if (hitBar) {
+    const oppBodyPts = Math.round(((isBuy ? hitBar.open - hitBar.close : hitBar.close - hitBar.open)) / ptUnit);
+    const wickedOnly = isBuy ? hitBar.low <= tr.sl && hitBar.close > tr.sl : hitBar.high >= tr.sl && hitBar.close < tr.sl;
+    if (wickedOnly) {
+      reasons.push({ code: "STOP_HUNT", text: "💎 **โดนไส้กวาดหลอก (Stop Hunt)** — ไส้แทงทะลุ SL แล้วปิดกลับเข้าโซนเดิม" });
+    }
+    if (durationMin <= 30 || oppBodyPts >= 450) {
+      reasons.push({
+        code: "FAST_REVERSAL",
+        text: `⚡ **โดนแรงสวนแรงจัด** (ชน SL ไวใน ~${durationMin} นาที${oppBodyPts >= 450 ? ` · แท่งสวนยาว ${oppBodyPts} จุด` : ""})`,
+      });
+    }
+  } else if (durationMin <= 30) {
+    reasons.push({ code: "FAST_REVERSAL", text: `⚡ **โดนแรงสวนแรงจัด** (ชน SL ไวใน ~${durationMin} นาที)` });
+  }
+  if (setupType === "FIBO_PA" || (setupType === "SWEEP_PA" && !String(tr.tag || "").includes("OB") && !String(tr.tag || "").includes("FVG"))) {
+    reasons.push({ code: "LOW_CONFLUENCE", text: "🧩 **องค์ประกอบ SMC น้อย** (ไม่มีโซน OB/FVG หนุนหลัง)" });
+  }
+  if (!reasons.length) {
+    reasons.push({ code: "NORMAL_SL", text: "📉 **ตลาดเปลี่ยนโครงสร้างปกติ** (SL ตามแผนบริหารความเสี่ยง)" });
+  }
+  return { reasons, primaryCode: reasons[0].code, durationMin, setupType };
+}
+
+function recordTradeMemory(state, tr, isWin, slAnalysis = null, nowSec = Math.floor(Date.now() / 1000)) {
+  if (!state.slMemory) state.slMemory = normalizeSLMemory(null);
+  const mem = state.slMemory;
+  const setupType = tr.setupType || classifySetupType(tr.tag, tr.source);
+  const gradeKey = tr.gradeKey || (tr.source === "LIMIT" ? "PRE_LIMIT" : "SMC_M15");
+  const session = tr.session || getTHSession(tr.openedAt || tr.time || nowSec);
+
+  const bump = (bucket, key) => {
+    if (!bucket[key]) bucket[key] = { w: 0, l: 0 };
+    if (isWin) bucket[key].w += 1;
+    else bucket[key].l += 1;
+  };
+  bump(mem.byGrade, gradeKey);
+  bump(mem.bySetup, setupType);
+  bump(mem.bySession, session);
+
+  if (!isWin && slAnalysis) {
+    for (const r of slAnalysis.reasons) {
+      mem.byReason[r.code] = (mem.byReason[r.code] || 0) + 1;
+    }
+    mem.recentSLs.push({
+      dir: tr.dir,
+      setupType,
+      gradeKey,
+      session,
+      reason: slAnalysis.primaryCode,
+      time: nowSec,
+    });
+    mem.recentSLs = mem.recentSLs.slice(-15);
+  }
+}
+
+function buildMemoryAdvisoryField(state, { dir, setupType, gradeKey, session, nowSec }) {
+  const mem = state.slMemory;
+  if (!mem) return null;
+  const warnings = [];
+  const positives = [];
+
+  // 1. Recent 3-hour SL streak warning (same direction or same setup)
+  const cutoff = nowSec - 3 * 3600;
+  const recentSameDir = (mem.recentSLs || []).filter((x) => x.time >= cutoff && x.dir === dir);
+  if (recentSameDir.length >= 2) {
+    warnings.push(
+      `🚨 **ฝั่ง ${dir} เพิ่งโดน SL ติดกัน ${recentSameDir.length} ไม้ใน 3 ชม. ล่าสุด** *(ระวังตลาดกำลังสวนทาง — ลด Lot หรือรอตลาดนิ่งก่อนได้)*`
+    );
+  }
+
+  // 2. Historical Setup Win Rate check (>= 4 closed samples)
+  const stRec = mem.bySetup && mem.bySetup[setupType];
+  if (stRec && stRec.w + stRec.l >= 4) {
+    const tot = stRec.w + stRec.l;
+    const wr = Math.round((stRec.w / tot) * 100);
+    if (wr < 50) {
+      warnings.push(`📉 รูปแบบ **${setupLabelTH(setupType)}** ชนะแค่ **${stRec.w}/${tot} ไม้ (${wr}%)** — แนะนำลด Lot หรือข้ามได้`);
+    } else if (wr >= 70) {
+      positives.push(`💪 รูปแบบ **${setupLabelTH(setupType)}** สถิติดี: ชนะ **${stRec.w}/${tot} ไม้ (${wr}%)**`);
+    }
+  }
+
+  // 3. Historical Grade Win Rate check (>= 4 closed samples)
+  const grRec = mem.byGrade && mem.byGrade[gradeKey];
+  if (grRec && grRec.w + grRec.l >= 4) {
+    const tot = grRec.w + grRec.l;
+    const wr = Math.round((grRec.w / tot) * 100);
+    if (wr < 50) {
+      warnings.push(`⚠️ เกรด **${gradeLabelTH(gradeKey)}** ชนะแค่ **${grRec.w}/${tot} ไม้ (${wr}%)**`);
+    } else if (wr >= 70 && !positives.length) {
+      positives.push(`⭐ เกรด **${gradeLabelTH(gradeKey)}** สถิติดี: ชนะ **${grRec.w}/${tot} ไม้ (${wr}%)**`);
+    }
+  }
+
+  // 4. Historical Session Win Rate check (>= 5 closed samples)
+  const ssRec = mem.bySession && mem.bySession[session];
+  if (ssRec && ssRec.w + ssRec.l >= 5) {
+    const tot = ssRec.w + ssRec.l;
+    const wr = Math.round((ssRec.w / tot) * 100);
+    if (wr < 45) {
+      warnings.push(`🕒 ช่วงเวลา **${sessionLabelTH(session)}** ชนะ **${ssRec.w}/${tot} ไม้ (${wr}%)** — ตลาดช่วงนี้หลอกบ่อย`);
+    }
+  }
+
+  if (warnings.length) {
+    return {
+      name: "🧠 คำเตือนจากสมุดความจำ SL (ตัดสินใจเองได้ ไม่ได้แบน)",
+      value: warnings.join("\n"),
+      inline: false,
+    };
+  }
+  if (positives.length) {
+    return {
+      name: "🧠 เช็กสถิติความจำ",
+      value: positives.join("\n"),
+      inline: false,
+    };
+  }
+  return null;
+}
+
+function formatMemoryBoardSummary(slMemory) {
+  const mem = slMemory || normalizeSLMemory(null);
+  const gradeEntries = Object.entries(mem.byGrade || {})
+    .filter(([, v]) => (v.w || 0) + (v.l || 0) > 0)
+    .sort((a, b) => b[1].w + b[1].l - (a[1].w + a[1].l));
+  const reasonEntries = Object.entries(mem.byReason || {})
+    .filter(([, c]) => c > 0)
+    .sort((a, b) => b[1] - a[1]);
+
+  if (!gradeEntries.length && !reasonEntries.length) {
+    return "📝 เริ่มเก็บสถิติแยกเกรด & วิเคราะห์สาเหตุ SL ตั้งแต่ไม้ถัดไป *(แบบสายกลาง: แปะป้ายเตือน ไม่แบนซิกอัตโนมัติ)*";
+  }
+
+  const lines = [];
+  if (gradeEntries.length) {
+    const parts = gradeEntries.slice(0, 4).map(([k, v]) => {
+      const tot = v.w + v.l;
+      const wr = Math.round((v.w / tot) * 100);
+      return `${gradeLabelTH(k)} \`${wr}%\` (${v.w}W/${v.l}L)`;
+    });
+    lines.push(`📊 **แยกเกรด**: ${parts.join(" | ")}`);
+  }
+  if (reasonEntries.length) {
+    const topR = reasonEntries.slice(0, 2).map(([k, c]) => `${reasonLabelTH(k)} (\`${c}\`)`).join(" · ");
+    lines.push(`🔍 **สาเหตุ SL บ่อยสุด**: ${topR}`);
+  }
+  return lines.join("\n");
 }
 
 function getTHNowParts(nowMs = Date.now()) {
@@ -1477,6 +1725,7 @@ async function upsertLiveStatsBoard(state, symbol, statsWebhookUrl, opts = {}) {
   const pending = Array.isArray(state.pendingLimits) ? state.pendingLimits : [];
   const snTr = state.sniperTrade || null;
   const snSt = state.sniperStats || { tp1: 0, tp2: 0, tp3: 0, sl: 0, netPts: 0 };
+  const memSummary = formatMemoryBoardSummary(state.slMemory);
 
   // Structural hash (ignores pure price ticks so we don't spam git commits when nothing structural changed)
   const structuralHash = JSON.stringify({
@@ -1486,6 +1735,7 @@ async function upsertLiveStatsBoard(state, symbol, statsWebhookUrl, opts = {}) {
     p: pending.map((p) => [p.seq, p.dir, p.entry]),
     sn: snTr ? [snTr.seq, snTr.dir, snTr.entry, snTr.stage || 0] : null,
     sns: [snSt.tp1, snSt.tp2, snSt.tp3, snSt.sl, snSt.netPts],
+    mem: memSummary,
     b: [biasH4, biasH1],
   });
 
@@ -1579,6 +1829,11 @@ async function upsertLiveStatsBoard(state, symbol, statsWebhookUrl, opts = {}) {
             inline: false,
           },
           {
+            name: "🧠 สมุดความจำ SL & สถิติแยกเกรด",
+            value: memSummary,
+            inline: false,
+          },
+          {
             name: "⚡ สถานะออเดอร์ & แผนตอนนี้",
             value: activeLines.join("\n"),
             inline: false,
@@ -1587,7 +1842,7 @@ async function upsertLiveStatsBoard(state, symbol, statsWebhookUrl, opts = {}) {
           { name: "💵 ราคาทองล่าสุด", value: livePrice != null ? `**${fmt(livePrice, symbol)}**` : "--", inline: true },
         ],
         footer: {
-          text: `SMC v2.48 Live Win Rate Board (M15 + Sniper H1/H4) • ล่าสุด ${formatTHTime(nowSec)} น.`,
+          text: `SMC v2.49 Live Win Rate Board (M15 + Sniper + SL Memory) • ล่าสุด ${formatTHTime(nowSec)} น.`,
         },
       },
     ],
@@ -1812,6 +2067,11 @@ async function checkPendingLimits(state, m15, symbol, webhookUrl) {
         seq,
         source: "LIMIT",
         tag: pl.tag || "SMC+PreLimit",
+        gradeKey: pl.gradeKey || "PRE_LIMIT",
+        setupType: pl.setupType || "PRE_LIMIT",
+        htfAligned: typeof pl.htfAligned === "boolean" ? pl.htfAligned : undefined,
+        session: getTHSession(nowSec),
+        openedAt: nowSec,
         dir: pl.dir,
         time: filledBar.time,
         filledAtSec: nowSec,
@@ -1893,6 +2153,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
     const isBuy = tr.dir === "BUY";
     let outcome = null; // "TP" | "SL" | "BE_SL"
     let hitPrice = latestPrice;
+    let hitBar = null;
     let beTriggeredNow = false;
 
     if (tr.beMoved) {
@@ -1955,6 +2216,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
         if (!simBeMoved && barHitSL) {
           outcome = "SL";
           hitPrice = activeSL;
+          hitBar = bar;
           break;
         }
         if (barHitTP) {
@@ -1988,6 +2250,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
       state.dailyStats.tp += 1;
       state.dailyStats.netPts += 1000;
       state.lastClosed = { dir: tr.dir, entry: tr.entry, closedAt: nowSec, outcome: "TP2" };
+      recordTradeMemory(state, tr, true, null, nowSec);
       changed = true;
       await sendDiscord(webhookUrl, {
         username: "SMC 24/7 Cloud Bot",
@@ -2001,7 +2264,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
               "*(ปิดไม้เรียบร้อย — พร้อมหาจังหวะไม้ต่อไปแล้วครับ)*",
             ].join("\n"),
             color: 0x22c55e,
-            footer: { text: `SMC v2.43 Trade Closed (TP2) • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.49 Trade Closed (TP2) • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
@@ -2016,6 +2279,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
       state.dailyStats.be += 1;
       state.dailyStats.netPts += 100;
       state.lastClosed = { dir: tr.dir, entry: tr.entry, closedAt: nowSec, outcome: "TP1_BE" };
+      recordTradeMemory(state, tr, true, null, nowSec);
       changed = true;
       await sendDiscord(webhookUrl, {
         username: "SMC 24/7 Cloud Bot",
@@ -2029,7 +2293,7 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
               "*(ปิดไม้เรียบร้อย — พร้อมหาจังหวะไม้ต่อไปแล้วครับ)*",
             ].join("\n"),
             color: 0x14b8a6,
-            footer: { text: `SMC v2.43 Trade Closed (TP1/BE) • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.49 Trade Closed (TP1/BE) • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
@@ -2037,13 +2301,16 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
       continue;
     }
 
-    // 3. Trade Closed: HIT SL (-500 pts)
+    // 3. Trade Closed: HIT SL (-500 pts) + Automatic Post-Mortem Analysis & Memory Recording!
     if (outcome === "SL") {
       state.stats.sl += 1;
       state.stats.netPts -= 500;
       state.dailyStats.sl += 1;
       state.dailyStats.netPts -= 500;
       state.lastClosed = { dir: tr.dir, entry: tr.entry, closedAt: nowSec, outcome: "SL" };
+      const slAnalysis = analyzeSLCause(tr, hitBar, nowSec, ptUnit);
+      recordTradeMemory(state, tr, false, slAnalysis, nowSec);
+      const causeLines = slAnalysis.reasons.map((r) => `• ${r.text}`).join("\n");
       changed = true;
       await sendDiscord(webhookUrl, {
         username: "SMC 24/7 Cloud Bot",
@@ -2053,15 +2320,18 @@ async function checkActiveTrades(state, m15, rsiArr, ema20Arr, symbol, webhookUr
             description: [
               `ออเดอร์ **${tradeLabel}** ชน Stop Loss **\`${fmt(hitPrice, symbol)}\` (-500 จุด / -$5)**`,
               "",
+              `🔍 **วิเคราะห์สาเหตุ SL (บันทึกเข้าสมุดความจำแล้ว)**:`,
+              causeLines,
+              "",
               formatScoreboard(state.stats),
-              "*(ปิดไม้เรียบร้อย — รอโครงสร้างสวยรอบต่อไปครับ)*",
+              "*(ปิดไม้เรียบร้อย — รอบหน้าถ้ารูปแบบนี้เกิดซ้ำ บอทจะแปะป้ายเตือนให้ก่อนเข้าครับ)*",
             ].join("\n"),
             color: 0xef4444,
-            footer: { text: `SMC v2.43 Trade Closed (SL) • เวลาไทย ${formatTHTime(nowSec)}` },
+            footer: { text: `SMC v2.49 SL Post-Mortem (${slAnalysis.primaryCode}) • เวลาไทย ${formatTHTime(nowSec)}` },
           },
         ],
       });
-      console.log(`TRADE CLOSED [SL -500]: ${seqTag}${tradeLabel}`);
+      console.log(`TRADE CLOSED [SL -500 | ${slAnalysis.primaryCode}]: ${seqTag}${tradeLabel}`);
       continue;
     }
 
@@ -2525,7 +2795,7 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.48 Dual-Engine: M15 Mode B + Sniper H1/H4 Swing · 5m) via ${
+    `Scanning ${symbol} (v2.49 Dual-Engine + SL Post-Mortem Memory · 5m) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );
@@ -2648,6 +2918,9 @@ async function main() {
         }
       } else {
         const seq = ++state.tradeSeq;
+        const sigGradeKey = classifyGradeKey(latestSig.htfAligned, score, false);
+        const sigSetupType = classifySetupType(latestSig.tag, "SIGNAL");
+        const sigSession = getTHSession(nowSec);
         const gradeBadge =
           latestSig.htfAligned && score >= 3
             ? "🔥 S+ เต็มระบบ SMC+เทรนด์ใหญ่"
@@ -2697,6 +2970,16 @@ async function main() {
           });
         }
 
+        // Middle-ground SL Memory Advisory (warns or shows confidence, NEVER auto-bans!)
+        const sigMemField = buildMemoryAdvisoryField(state, {
+          dir: latestSig.dir,
+          setupType: sigSetupType,
+          gradeKey: sigGradeKey,
+          session: sigSession,
+          nowSec,
+        });
+        if (sigMemField) fields.push(sigMemField);
+
         // If an older Pending Limit was waiting and is now replaced by this new signal/limit, tell user to delete it in MT5!
         if (state.pendingLimits.length > 0) {
           const oldLimText = state.pendingLimits
@@ -2721,7 +3004,7 @@ async function main() {
               title,
               color: isChased ? 0xf59e0b : isBuy ? 0x26a69a : 0xef5350,
               fields,
-              footer: { text: `SMC v2.46 Mode B Tracker (5m) • เวลาไทย ${formatTHTime(latestSig.time)}` },
+              footer: { text: `SMC v2.49 Mode B + SL Memory (5m) • เวลาไทย ${formatTHTime(latestSig.time)}` },
             },
           ],
         });
@@ -2735,6 +3018,9 @@ async function main() {
               seq,
               dir: latestSig.dir,
               tag: latestSig.tag,
+              gradeKey: sigGradeKey,
+              setupType: sigSetupType,
+              htfAligned: latestSig.htfAligned,
               entry: latestSig.entry,
               sl: latestSig.sl,
               tp1: latestSig.tp1,
@@ -2752,6 +3038,11 @@ async function main() {
             seq,
             source: "SIGNAL",
             tag: latestSig.tag,
+            gradeKey: sigGradeKey,
+            setupType: sigSetupType,
+            htfAligned: latestSig.htfAligned,
+            session: sigSession,
+            openedAt: nowSec,
             dir: latestSig.dir,
             time: latestSig.time,
             entry: latestSig.entry,
@@ -2834,6 +3125,16 @@ async function main() {
           });
         }
 
+        const preGradeKey = classifyGradeKey(prePlan.htfAligned, prePlan.smc.score, true);
+        const preMemField = buildMemoryAdvisoryField(state, {
+          dir: prePlan.dir,
+          setupType: "PRE_LIMIT",
+          gradeKey: preGradeKey,
+          session: getTHSession(nowSec),
+          nowSec,
+        });
+        if (preMemField) fields.push(preMemField);
+
         fields.push(
           { name: "R:R", value: "1 : 2.0", inline: true },
           { name: "Trend H4 / H1", value: `H4: ${biasLabel(biasH4)} | H1: ${biasLabel(biasH1)}`, inline: true }
@@ -2846,7 +3147,7 @@ async function main() {
               title: `⏳ [แผน #${seq}] เตรียมตั้ง ${isBuy ? "BUY LIMIT" : "SELL LIMIT"} ล่วงหน้า! · ${symbol} (${gradeBadge})`,
               color: 0xa855f7,
               fields,
-              footer: { text: `SMC v2.46 Mode B Pre-Limit (ห่าง >=400 จุด) • เวลาไทย ${formatTHTime(nowSec)}` },
+              footer: { text: `SMC v2.49 Mode B Pre-Limit + SL Memory • เวลาไทย ${formatTHTime(nowSec)}` },
             },
           ],
         });
@@ -2857,6 +3158,9 @@ async function main() {
             seq,
             dir: prePlan.dir,
             tag: `PreLimit+${prePlan.kind}`,
+            gradeKey: preGradeKey,
+            setupType: "PRE_LIMIT",
+            htfAligned: prePlan.htfAligned,
             entry: prePlan.entry,
             sl: prePlan.sl,
             tp1: prePlan.tp1,

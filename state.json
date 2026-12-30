@@ -68,14 +68,14 @@
       "tag": "PreLimit+FVG",
       "dir": "SELL",
       "time": 1798596900,
-      "filledAtSec": 1798597524,
       "entry": 3551.38859,
       "sl": 3556.38859,
       "tp1": 3546.38859,
       "beSL": 3550.38859,
       "tp": 3541.38859,
       "beMoved": false,
-      "warnedBad": false
+      "warnedBad": false,
+      "filledAtSec": 1798597524
     }
   ],
   "pendingLimits": [],
@@ -111,6 +111,13 @@
     "tp3": 0,
     "sl": 0,
     "netPts": 0
+  },
+  "slMemory": {
+    "byGrade": {},
+    "bySetup": {},
+    "bySession": {},
+    "byReason": {},
+    "recentSLs": []
   },
   "htfCache": {
     "symbol": "XAU/USD",
@@ -192,6 +199,6 @@
     ]
   },
   "statsMessageId": "1587508132685287638",
-  "statsBoardHash": "{\"s\":[14,11,10,7400],\"d\":[\"2026-12-30\",6,0,2,3,500],\"a\":[[49,\"SELL\",3551.38859,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"b\":[-1,-1]}",
-  "lastUpdatedTH": "30 ธ.ค. 09:25"
+  "statsBoardHash": "{\"s\":[14,11,10,7400],\"d\":[\"2026-12-30\",6,0,2,3,500],\"a\":[[49,\"SELL\",3551.38859,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,0,0],\"mem\":\"📝 เริ่มเก็บสถิติแยกเกรด & วิเคราะห์สาเหตุ SL ตั้งแต่ไม้ถัดไป *(แบบสายกลาง: แปะป้ายเตือน ไม่แบนซิกอัตโนมัติ)*\",\"b\":[-1,-1]}",
+  "lastUpdatedTH": "30 ธ.ค. 09:26"
 }

@@ -94,33 +94,22 @@
     "netPts": 600,
     "reportSent": false
   },
-  "sniperTrade": {
-    "id": "SNIPER|XAU/USD|SELL|1798671600",
-    "seq": 1,
-    "dir": "SELL",
-    "tag": "SNIPER_H1+H1_FVG+H1_Fibo618+M15_Sweep+PA_Engulf",
-    "time": 1798671600,
-    "entry": 3524.72263,
-    "sl": 3534.72263,
-    "tp1": 3504.72263,
-    "slAtTp1": 3519.72263,
-    "tp2": 3489.72263,
-    "slAtTp2": 3504.72263,
-    "tp3": 3474.72263,
-    "stage": 0,
-    "stageBarTime": 1798671600
-  },
+  "sniperTrade": null,
   "sniperSeq": 1,
   "sniperSentKeys": [
     "SNIPER|XAU/USD|SELL|1798671600"
   ],
-  "sniperLastClosed": null,
+  "sniperLastClosed": {
+    "dir": "SELL",
+    "closedAt": 1798682060,
+    "outcome": "SL"
+  },
   "sniperStats": {
     "tp1": 0,
     "tp2": 0,
     "tp3": 0,
-    "sl": 0,
-    "netPts": 0
+    "sl": 1,
+    "netPts": -1000
   },
   "slMemory": {
     "byGrade": {
@@ -271,6 +260,6 @@
     ]
   },
   "statsMessageId": "1587870529472299173",
-  "statsBoardHash": "{\"s\":[17,12,14,6700],\"d\":[\"2026-12-31\",3,1,1,1,600],\"a\":[],\"p\":[],\"sn\":[1,\"SELL\",3524.72263,0],\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | 🔥 S+ `100%` (1W/0L) | 🔥 SMC M15 `0%` (0W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`2`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`2`)\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "31 ธ.ค. 08:09"
+  "statsBoardHash": "{\"s\":[17,12,14,6700],\"d\":[\"2026-12-31\",3,1,1,1,600],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | 🔥 S+ `100%` (1W/0L) | 🔥 SMC M15 `0%` (0W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`2`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`2`)\",\"b\":[-1,-1]}",
+  "lastUpdatedTH": "31 ธ.ค. 08:54"
 }

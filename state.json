@@ -25,7 +25,8 @@
     "XAU/USD|BUY|1798703100",
     "XAU/USD|BUY|1798708500",
     "XAU/USD|BUY|1798715700",
-    "XAU/USD|BUY|1798723800"
+    "XAU/USD|BUY|1798723800",
+    "XAU/USD|BUY|1798729200"
   ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873",
@@ -75,9 +76,30 @@
     "SEQ_48",
     "SEQ_52"
   ],
-  "activeTrades": [],
+  "activeTrades": [
+    {
+      "id": "XAU/USD|BUY|1798729200",
+      "seq": 63,
+      "source": "SIGNAL",
+      "tag": "SMC+CHoCH+FVG+Fibo618",
+      "gradeKey": "SMC_M15",
+      "setupType": "BOS_OB_FVG",
+      "htfAligned": false,
+      "session": "NY",
+      "openedAt": 1798730135,
+      "dir": "BUY",
+      "time": 1798729200,
+      "entry": 3582.94456,
+      "sl": 3577.94456,
+      "tp1": 3587.94456,
+      "beSL": 3583.94456,
+      "tp": 3592.94456,
+      "beMoved": false,
+      "warnedBad": false
+    }
+  ],
   "pendingLimits": [],
-  "tradeSeq": 62,
+  "tradeSeq": 63,
   "lastClosed": {
     "dir": "BUY",
     "entry": 3563.92361,
@@ -92,7 +114,7 @@
   },
   "dailyStats": {
     "dateTH": "2026-12-31",
-    "signals": 8,
+    "signals": 9,
     "tp": 2,
     "be": 2,
     "sl": 4,
@@ -298,6 +320,6 @@
     ]
   },
   "statsMessageId": "1587870529472299173",
-  "statsBoardHash": "{\"s\":[18,13,17,6300],\"d\":[\"2026-12-31\",8,2,2,4,200],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: 🔥 SMC M15 `25%` (1W/3L) | ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | ⚡ สั้น M15 `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`5`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`4`)\",\"b\":[-1,0]}",
-  "lastUpdatedTH": "31 ธ.ค. 22:00"
+  "statsBoardHash": "{\"s\":[18,13,17,6300],\"d\":[\"2026-12-31\",9,2,2,4,200],\"a\":[[63,\"BUY\",3582.94456,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: 🔥 SMC M15 `25%` (1W/3L) | ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | ⚡ สั้น M15 `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`5`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`4`)\",\"b\":[-1,0]}",
+  "lastUpdatedTH": "31 ธ.ค. 22:15"
 }

@@ -211,17 +211,11 @@
   "htfCache": {
     "symbol": "XAU/USD",
     "biasH1": -1,
-    "h1Bucket": 499631,
+    "h1Bucket": 499632,
     "biasH4": -1,
-    "h4Bucket": 124907,
+    "h4Bucket": 124908,
     "h1Zones": {
       "obs": [
-        {
-          "isBullish": false,
-          "top": 3640.26994,
-          "bottom": 3633.0548,
-          "time": 1798408800
-        },
         {
           "isBullish": false,
           "top": 3599.32333,
@@ -273,7 +267,7 @@
     }
   },
   "newsCache": {
-    "bucket": 83271,
+    "bucket": 83272,
     "events": [
       {
         "title": "FOMC Meeting Minutes",
@@ -283,5 +277,5 @@
   },
   "statsMessageId": "1587870529472299173",
   "statsBoardHash": "{\"s\":[17,11,14,5700],\"d\":[\"2026-12-31\",2,1,0,1,-400],\"a\":[],\"p\":[],\"sn\":[1,\"SELL\",3524.72263,0],\"sns\":[0,0,0,0,0],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `50%` (1W/1L) | 🔥 S+ `100%` (1W/0L) | 🔥 SMC M15 `0%` (0W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`2`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`2`)\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "31 ธ.ค. 06:15"
+  "lastUpdatedTH": "31 ธ.ค. 07:00"
 }

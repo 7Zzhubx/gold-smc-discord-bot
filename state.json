@@ -72,49 +72,28 @@
     "SEQ_48",
     "SEQ_52"
   ],
-  "activeTrades": [
-    {
-      "id": "XAU/USD|BUY|1798703100",
-      "seq": 59,
-      "source": "SIGNAL",
-      "tag": "SMC+Sweep+FVG",
-      "gradeKey": "SHORT_M15",
-      "setupType": "SWEEP_PA",
-      "htfAligned": false,
-      "session": "LONDON",
-      "openedAt": 1798704035,
-      "dir": "BUY",
-      "time": 1798703100,
-      "entry": 3563.02491,
-      "sl": 3558.02491,
-      "tp1": 3568.02491,
-      "beSL": 3564.02491,
-      "tp": 3573.02491,
-      "beMoved": false,
-      "warnedBad": false
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "tradeSeq": 59,
   "lastClosed": {
     "dir": "BUY",
-    "entry": 3570.07174,
-    "closedAt": 1798697360,
+    "entry": 3563.02491,
+    "closedAt": 1798707255,
     "outcome": "SL"
   },
   "stats": {
     "tp": 12,
     "be": 17,
-    "sl": 15,
-    "netPts": 6200
+    "sl": 16,
+    "netPts": 5700
   },
   "dailyStats": {
     "dateTH": "2026-12-31",
     "signals": 5,
     "tp": 1,
     "be": 1,
-    "sl": 2,
-    "netPts": 100,
+    "sl": 3,
+    "netPts": -400,
     "reportSent": false
   },
   "sniperTrade": null,
@@ -151,6 +130,10 @@
       "SMC_M15": {
         "w": 0,
         "l": 2
+      },
+      "SHORT_M15": {
+        "w": 0,
+        "l": 1
       }
     },
     "bySetup": {
@@ -165,6 +148,10 @@
       "BOS_OB_FVG": {
         "w": 0,
         "l": 2
+      },
+      "SWEEP_PA": {
+        "w": 0,
+        "l": 1
       }
     },
     "bySession": {
@@ -174,7 +161,7 @@
       },
       "LONDON": {
         "w": 1,
-        "l": 1
+        "l": 2
       },
       "NY": {
         "w": 2,
@@ -183,7 +170,7 @@
     },
     "byReason": {
       "NORMAL_SL": 1,
-      "COUNTER_TREND": 3,
+      "COUNTER_TREND": 4,
       "FAST_REVERSAL": 3
     },
     "recentSLs": [
@@ -226,6 +213,14 @@
         "session": "ASIA",
         "reason": "COUNTER_TREND",
         "time": 1798697360
+      },
+      {
+        "dir": "BUY",
+        "setupType": "SWEEP_PA",
+        "gradeKey": "SHORT_M15",
+        "session": "LONDON",
+        "reason": "COUNTER_TREND",
+        "time": 1798707255
       }
     ]
   },
@@ -291,6 +286,6 @@
     ]
   },
   "statsMessageId": "1587870529472299173",
-  "statsBoardHash": "{\"s\":[17,12,15,6200],\"d\":[\"2026-12-31\",5,1,1,2,100],\"a\":[[59,\"BUY\",3563.02491,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | 🔥 SMC M15 `0%` (0W/2L) | 🔥 S+ `100%` (1W/0L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`3`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`3`)\",\"b\":[-1,0]}",
-  "lastUpdatedTH": "31 ธ.ค. 15:00"
+  "statsBoardHash": "{\"s\":[17,12,16,5700],\"d\":[\"2026-12-31\",5,1,1,3,-400],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | 🔥 SMC M15 `0%` (0W/2L) | 🔥 S+ `100%` (1W/0L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`4`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`3`)\",\"b\":[-1,0]}",
+  "lastUpdatedTH": "31 ธ.ค. 15:54"
 }

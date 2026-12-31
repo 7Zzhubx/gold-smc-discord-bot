@@ -28,7 +28,8 @@
     "XAU/USD|BUY|1798723800",
     "XAU/USD|BUY|1798729200",
     "XAU/USD|BUY|1798734600",
-    "XAU/USD|BUY|1798743600"
+    "XAU/USD|BUY|1798743600",
+    "XAU/USD|BUY|1798758000"
   ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873",
@@ -81,9 +82,30 @@
     "SEQ_52",
     "SEQ_64"
   ],
-  "activeTrades": [],
+  "activeTrades": [
+    {
+      "id": "XAU/USD|BUY|1798758000",
+      "seq": 68,
+      "source": "SIGNAL",
+      "tag": "FIBO618+PA_3Bar",
+      "gradeKey": "SHORT_M15",
+      "setupType": "FIBO_PA",
+      "htfAligned": false,
+      "session": "ASIA",
+      "openedAt": 1798759094,
+      "dir": "BUY",
+      "time": 1798758000,
+      "entry": 3575.96556,
+      "sl": 3570.96556,
+      "tp1": 3580.96556,
+      "beSL": 3576.96556,
+      "tp": 3585.96556,
+      "beMoved": false,
+      "warnedBad": false
+    }
+  ],
   "pendingLimits": [],
-  "tradeSeq": 67,
+  "tradeSeq": 68,
   "lastClosed": {
     "dir": "BUY",
     "entry": 3581.40099,
@@ -98,7 +120,7 @@
   },
   "dailyStats": {
     "dateTH": "2027-01-01",
-    "signals": 2,
+    "signals": 3,
     "tp": 0,
     "be": 2,
     "sl": 1,
@@ -319,6 +341,6 @@
     ]
   },
   "statsMessageId": "1588232882596352073",
-  "statsBoardHash": "{\"s\":[20,13,19,5500],\"d\":[\"2027-01-01\",2,2,0,1,-300],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: 🔥 SMC M15 `29%` (2W/5L) | ⏳ Limit `50%` (2W/2L) | ⭐ A+ `67%` (2W/1L) | ⚡ สั้น M15 `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`7`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`6`)\",\"b\":[-1,1]}",
-  "lastUpdatedTH": "01 ม.ค. 06:01"
+  "statsBoardHash": "{\"s\":[20,13,19,5500],\"d\":[\"2027-01-01\",3,2,0,1,-300],\"a\":[[68,\"BUY\",3575.96556,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: 🔥 SMC M15 `29%` (2W/5L) | ⏳ Limit `50%` (2W/2L) | ⭐ A+ `67%` (2W/1L) | ⚡ สั้น M15 `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`7`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`6`)\",\"b\":[-1,1]}",
+  "lastUpdatedTH": "01 ม.ค. 06:18"
 }

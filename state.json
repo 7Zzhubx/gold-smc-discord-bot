@@ -81,49 +81,28 @@
     "SEQ_52",
     "SEQ_64"
   ],
-  "activeTrades": [
-    {
-      "id": "XAU/USD|BUY|1798743600",
-      "seq": 67,
-      "source": "SIGNAL",
-      "tag": "SMC+BOS+FVG+Fibo618+PA_Engulf",
-      "dir": "BUY",
-      "time": 1798743600,
-      "entry": 3581.40099,
-      "sl": 3576.40099,
-      "tp1": 3586.40099,
-      "beSL": 3582.40099,
-      "tp": 3591.40099,
-      "beMoved": false,
-      "warnedBad": false,
-      "gradeKey": "SMC_M15",
-      "setupType": "BOS_OB_FVG",
-      "htfAligned": false,
-      "session": "NY",
-      "openedAt": 1798744520
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "tradeSeq": 67,
   "lastClosed": {
     "dir": "BUY",
-    "entry": 3576.4473849,
-    "closedAt": 1798745235,
-    "outcome": "TP1_BE"
+    "entry": 3581.40099,
+    "closedAt": 1798745426,
+    "outcome": "SL"
   },
   "stats": {
     "tp": 13,
     "be": 20,
-    "sl": 18,
-    "netPts": 6000
+    "sl": 19,
+    "netPts": 5500
   },
   "dailyStats": {
     "dateTH": "2027-01-01",
     "signals": 2,
     "tp": 0,
     "be": 2,
-    "sl": 0,
-    "netPts": 200,
+    "sl": 1,
+    "netPts": -300,
     "reportSent": false
   },
   "sniperTrade": null,
@@ -159,7 +138,7 @@
       },
       "SMC_M15": {
         "w": 2,
-        "l": 4
+        "l": 5
       },
       "SHORT_M15": {
         "w": 1,
@@ -177,7 +156,7 @@
       },
       "BOS_OB_FVG": {
         "w": 2,
-        "l": 3
+        "l": 4
       },
       "SWEEP_PA": {
         "w": 0,
@@ -195,13 +174,13 @@
       },
       "NY": {
         "w": 5,
-        "l": 2
+        "l": 3
       }
     },
     "byReason": {
       "NORMAL_SL": 1,
-      "COUNTER_TREND": 6,
-      "FAST_REVERSAL": 5,
+      "COUNTER_TREND": 7,
+      "FAST_REVERSAL": 6,
       "STOP_HUNT": 1
     },
     "recentSLs": [
@@ -268,6 +247,14 @@
         "session": "NY",
         "reason": "COUNTER_TREND",
         "time": 1798731556
+      },
+      {
+        "dir": "BUY",
+        "setupType": "BOS_OB_FVG",
+        "gradeKey": "SMC_M15",
+        "session": "NY",
+        "reason": "COUNTER_TREND",
+        "time": 1798745426
       }
     ]
   },
@@ -339,6 +326,6 @@
     ]
   },
   "statsMessageId": "1588232882596352073",
-  "statsBoardHash": "{\"s\":[20,13,18,6000],\"d\":[\"2027-01-01\",2,2,0,0,200],\"a\":[[67,\"BUY\",3581.40099,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: 🔥 SMC M15 `33%` (2W/4L) | ⏳ Limit `50%` (2W/2L) | ⭐ A+ `67%` (2W/1L) | ⚡ สั้น M15 `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`6`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`5`)\",\"b\":[-1,1]}",
-  "lastUpdatedTH": "01 ม.ค. 02:27"
+  "statsBoardHash": "{\"s\":[20,13,19,5500],\"d\":[\"2027-01-01\",2,2,0,1,-300],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: 🔥 SMC M15 `29%` (2W/5L) | ⏳ Limit `50%` (2W/2L) | ⭐ A+ `67%` (2W/1L) | ⚡ สั้น M15 `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`7`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`6`)\",\"b\":[-1,1]}",
+  "lastUpdatedTH": "01 ม.ค. 02:30"
 }

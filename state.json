@@ -83,37 +83,10 @@
   ],
   "activeTrades": [
     {
-      "id": "LIM|BUY|1798742700|357645",
-      "seq": 66,
-      "source": "LIMIT",
-      "tag": "PreLimit+Fibo618",
-      "dir": "BUY",
-      "time": 1798742700,
-      "entry": 3576.4473849,
-      "sl": 3571.4473849,
-      "tp1": 3581.4473849,
-      "beSL": 3577.4473849,
-      "tp": 3586.4473849,
-      "beMoved": true,
-      "warnedBad": false,
-      "filledAtSec": 1798743089,
-      "gradeKey": "PRE_LIMIT",
-      "setupType": "PRE_LIMIT",
-      "htfAligned": false,
-      "session": "NY",
-      "openedAt": 1798743089,
-      "beMovedTime": 1798743600
-    },
-    {
       "id": "XAU/USD|BUY|1798743600",
       "seq": 67,
       "source": "SIGNAL",
       "tag": "SMC+BOS+FVG+Fibo618+PA_Engulf",
-      "gradeKey": "SMC_M15",
-      "setupType": "BOS_OB_FVG",
-      "htfAligned": false,
-      "session": "NY",
-      "openedAt": 1798744520,
       "dir": "BUY",
       "time": 1798743600,
       "entry": 3581.40099,
@@ -122,30 +95,35 @@
       "beSL": 3582.40099,
       "tp": 3591.40099,
       "beMoved": false,
-      "warnedBad": false
+      "warnedBad": false,
+      "gradeKey": "SMC_M15",
+      "setupType": "BOS_OB_FVG",
+      "htfAligned": false,
+      "session": "NY",
+      "openedAt": 1798744520
     }
   ],
   "pendingLimits": [],
   "tradeSeq": 67,
   "lastClosed": {
     "dir": "BUY",
-    "entry": 3575.5979,
-    "closedAt": 1798737501,
+    "entry": 3576.4473849,
+    "closedAt": 1798745235,
     "outcome": "TP1_BE"
   },
   "stats": {
     "tp": 13,
-    "be": 19,
+    "be": 20,
     "sl": 18,
-    "netPts": 5900
+    "netPts": 6000
   },
   "dailyStats": {
     "dateTH": "2027-01-01",
     "signals": 2,
     "tp": 0,
-    "be": 1,
+    "be": 2,
     "sl": 0,
-    "netPts": 100,
+    "netPts": 200,
     "reportSent": false
   },
   "sniperTrade": null,
@@ -168,7 +146,7 @@
   "slMemory": {
     "byGrade": {
       "PRE_LIMIT": {
-        "w": 1,
+        "w": 2,
         "l": 2
       },
       "A+": {
@@ -190,7 +168,7 @@
     },
     "bySetup": {
       "PRE_LIMIT": {
-        "w": 2,
+        "w": 3,
         "l": 3
       },
       "FVG_FIBO": {
@@ -216,7 +194,7 @@
         "l": 3
       },
       "NY": {
-        "w": 4,
+        "w": 5,
         "l": 2
       }
     },
@@ -361,6 +339,6 @@
     ]
   },
   "statsMessageId": "1588232882596352073",
-  "statsBoardHash": "{\"s\":[19,13,18,5900],\"d\":[\"2027-01-01\",2,1,0,0,100],\"a\":[[66,\"BUY\",3576.4473849,true],[67,\"BUY\",3581.40099,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: 🔥 SMC M15 `33%` (2W/4L) | ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | ⚡ สั้น M15 `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`6`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`5`)\",\"b\":[-1,1]}",
-  "lastUpdatedTH": "01 ม.ค. 02:15"
+  "statsBoardHash": "{\"s\":[20,13,18,6000],\"d\":[\"2027-01-01\",2,2,0,0,200],\"a\":[[67,\"BUY\",3581.40099,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: 🔥 SMC M15 `33%` (2W/4L) | ⏳ Limit `50%` (2W/2L) | ⭐ A+ `67%` (2W/1L) | ⚡ สั้น M15 `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`6`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`5`)\",\"b\":[-1,1]}",
+  "lastUpdatedTH": "01 ม.ค. 02:27"
 }

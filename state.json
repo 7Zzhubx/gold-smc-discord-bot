@@ -23,7 +23,8 @@
     "XAU/USD|SELL|1798677900",
     "XAU/USD|BUY|1798695900",
     "XAU/USD|BUY|1798703100",
-    "XAU/USD|BUY|1798708500"
+    "XAU/USD|BUY|1798708500",
+    "XAU/USD|BUY|1798715700"
   ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873",
@@ -73,9 +74,30 @@
     "SEQ_48",
     "SEQ_52"
   ],
-  "activeTrades": [],
+  "activeTrades": [
+    {
+      "id": "XAU/USD|BUY|1798715700",
+      "seq": 61,
+      "source": "SIGNAL",
+      "tag": "SMC+FVG+Fibo618",
+      "gradeKey": "SHORT_M15",
+      "setupType": "FVG_FIBO",
+      "htfAligned": false,
+      "session": "LONDON",
+      "openedAt": 1798716631,
+      "dir": "BUY",
+      "time": 1798715700,
+      "entry": 3555.33123,
+      "sl": 3550.33123,
+      "tp1": 3560.33123,
+      "beSL": 3556.33123,
+      "tp": 3565.33123,
+      "beMoved": false,
+      "warnedBad": false
+    }
+  ],
   "pendingLimits": [],
-  "tradeSeq": 60,
+  "tradeSeq": 61,
   "lastClosed": {
     "dir": "BUY",
     "entry": 3571.05916,
@@ -90,7 +112,7 @@
   },
   "dailyStats": {
     "dateTH": "2026-12-31",
-    "signals": 6,
+    "signals": 7,
     "tp": 1,
     "be": 1,
     "sl": 4,
@@ -296,6 +318,6 @@
     ]
   },
   "statsMessageId": "1587870529472299173",
-  "statsBoardHash": "{\"s\":[17,12,17,5200],\"d\":[\"2026-12-31\",6,1,1,4,-900],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | 🔥 SMC M15 `0%` (0W/3L) | 🔥 S+ `100%` (1W/0L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`5`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`4`)\",\"b\":[-1,0]}",
-  "lastUpdatedTH": "31 ธ.ค. 18:00"
+  "statsBoardHash": "{\"s\":[17,12,17,5200],\"d\":[\"2026-12-31\",7,1,1,4,-900],\"a\":[[61,\"BUY\",3555.33123,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | 🔥 SMC M15 `0%` (0W/3L) | 🔥 S+ `100%` (1W/0L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`5`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`4`)\",\"b\":[-1,0]}",
+  "lastUpdatedTH": "31 ธ.ค. 18:30"
 }

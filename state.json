@@ -79,50 +79,28 @@
     "SEQ_52",
     "SEQ_64"
   ],
-  "activeTrades": [
-    {
-      "id": "XAU/USD|BUY|1798734600",
-      "seq": 65,
-      "source": "SIGNAL",
-      "tag": "SMC+CHoCH+Sweep+FVG+Fibo618",
-      "dir": "BUY",
-      "time": 1798734600,
-      "entry": 3575.5979,
-      "sl": 3570.5979,
-      "tp1": 3580.5979,
-      "beSL": 3576.5979,
-      "tp": 3585.5979,
-      "beMoved": true,
-      "warnedBad": false,
-      "gradeKey": "SMC_M15",
-      "setupType": "BOS_OB_FVG",
-      "htfAligned": false,
-      "session": "NY",
-      "openedAt": 1798735527,
-      "beMovedTime": 1798736400
-    }
-  ],
+  "activeTrades": [],
   "pendingLimits": [],
   "tradeSeq": 65,
   "lastClosed": {
     "dir": "BUY",
-    "entry": 3582.94456,
-    "closedAt": 1798731556,
-    "outcome": "SL"
+    "entry": 3575.5979,
+    "closedAt": 1798737501,
+    "outcome": "TP1_BE"
   },
   "stats": {
     "tp": 13,
-    "be": 18,
+    "be": 19,
     "sl": 18,
-    "netPts": 5800
+    "netPts": 5900
   },
   "dailyStats": {
     "dateTH": "2027-01-01",
     "signals": 0,
     "tp": 0,
-    "be": 0,
+    "be": 1,
     "sl": 0,
-    "netPts": 0,
+    "netPts": 100,
     "reportSent": false
   },
   "sniperTrade": null,
@@ -157,7 +135,7 @@
         "l": 0
       },
       "SMC_M15": {
-        "w": 1,
+        "w": 2,
         "l": 4
       },
       "SHORT_M15": {
@@ -175,7 +153,7 @@
         "l": 0
       },
       "BOS_OB_FVG": {
-        "w": 1,
+        "w": 2,
         "l": 3
       },
       "SWEEP_PA": {
@@ -193,7 +171,7 @@
         "l": 3
       },
       "NY": {
-        "w": 3,
+        "w": 4,
         "l": 2
       }
     },
@@ -338,6 +316,6 @@
     ]
   },
   "statsMessageId": "1588232882596352073",
-  "statsBoardHash": "{\"s\":[18,13,18,5800],\"d\":[\"2027-01-01\",0,0,0,0,0],\"a\":[[65,\"BUY\",3575.5979,true]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: 🔥 SMC M15 `20%` (1W/4L) | ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | ⚡ สั้น M15 `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`6`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`5`)\",\"b\":[-1,0]}",
-  "lastUpdatedTH": "01 ม.ค. 00:06"
+  "statsBoardHash": "{\"s\":[19,13,18,5900],\"d\":[\"2027-01-01\",0,1,0,0,100],\"a\":[],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: 🔥 SMC M15 `33%` (2W/4L) | ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | ⚡ สั้น M15 `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`6`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`5`)\",\"b\":[-1,0]}",
+  "lastUpdatedTH": "01 ม.ค. 00:18"
 }

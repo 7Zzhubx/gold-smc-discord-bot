@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.51 — 24/7 Cloud Bot (Strict A+ & 3-Factor Pre-Limit + Fast 3m + Dual-Engine + SL Memory!)
+// SMC + Fibo v2.52 — 24/7 Cloud Bot (Strict A+ & 3-Factor Pre-Limit + Fast 3m + Sniper 07:00+ Guard + SL Memory!)
 // Zero npm dependencies! Runs every 5 minutes via cron-job.org -> GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
@@ -2641,6 +2641,13 @@ async function checkActiveSniperTrade(state, m15, symbol, webhookUrl) {
 async function handleSniperScan(state, m15, rsi, atr, { symbol, biasH4, biasH1, h1Zones, livePrice, newsInfo, webhookUrl }) {
   if (state.sniperTrade) return false; // Strictly 1 Sniper swing trade at a time!
 
+  // v2.52 (#2): Skip thin post-rollover hour (06:00–06:59 TH) for Sniper H1/H4 entries — starts at 07:00 TH!
+  const thNow = getTHNowParts();
+  if (thNow.hour === 6 && !FORCE_SEND) {
+    console.log("SNIPER PAUSED (06:00–06:59 TH post-rollover thin liquidity — resumes at 07:00 TH).");
+    return false;
+  }
+
   // Stricter ±60 min USD Red News blackout for Sniper swing entries!
   if (newsInfo.blockedEvent || (newsInfo.upcomingWarning && newsInfo.upcomingWarning.diffMin <= 60)) {
     return false;
@@ -2830,7 +2837,7 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.51 Strict A+ & 3-Factor Limit + Fast 3m + Dual-Engine + SL Memory) via ${
+    `Scanning ${symbol} (v2.52 Strict A+/Limit + Fast 3m + Sniper 07:00+ Guard + SL Memory) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );

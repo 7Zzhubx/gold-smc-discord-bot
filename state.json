@@ -27,7 +27,8 @@
     "XAU/USD|BUY|1798715700",
     "XAU/USD|BUY|1798723800",
     "XAU/USD|BUY|1798729200",
-    "XAU/USD|BUY|1798734600"
+    "XAU/USD|BUY|1798734600",
+    "XAU/USD|BUY|1798743600"
   ],
   "sentPreKeys": [
     "PRE|XAU/USD|BUY|1819|124873",
@@ -93,18 +94,39 @@
       "tp1": 3581.4473849,
       "beSL": 3577.4473849,
       "tp": 3586.4473849,
-      "beMoved": false,
+      "beMoved": true,
       "warnedBad": false,
       "filledAtSec": 1798743089,
       "gradeKey": "PRE_LIMIT",
       "setupType": "PRE_LIMIT",
       "htfAligned": false,
       "session": "NY",
-      "openedAt": 1798743089
+      "openedAt": 1798743089,
+      "beMovedTime": 1798743600
+    },
+    {
+      "id": "XAU/USD|BUY|1798743600",
+      "seq": 67,
+      "source": "SIGNAL",
+      "tag": "SMC+BOS+FVG+Fibo618+PA_Engulf",
+      "gradeKey": "SMC_M15",
+      "setupType": "BOS_OB_FVG",
+      "htfAligned": false,
+      "session": "NY",
+      "openedAt": 1798744520,
+      "dir": "BUY",
+      "time": 1798743600,
+      "entry": 3581.40099,
+      "sl": 3576.40099,
+      "tp1": 3586.40099,
+      "beSL": 3582.40099,
+      "tp": 3591.40099,
+      "beMoved": false,
+      "warnedBad": false
     }
   ],
   "pendingLimits": [],
-  "tradeSeq": 66,
+  "tradeSeq": 67,
   "lastClosed": {
     "dir": "BUY",
     "entry": 3575.5979,
@@ -119,7 +141,7 @@
   },
   "dailyStats": {
     "dateTH": "2027-01-01",
-    "signals": 1,
+    "signals": 2,
     "tp": 0,
     "be": 1,
     "sl": 0,
@@ -339,6 +361,6 @@
     ]
   },
   "statsMessageId": "1588232882596352073",
-  "statsBoardHash": "{\"s\":[19,13,18,5900],\"d\":[\"2027-01-01\",1,1,0,0,100],\"a\":[[66,\"BUY\",3576.4473849,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: 🔥 SMC M15 `33%` (2W/4L) | ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | ⚡ สั้น M15 `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`6`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`5`)\",\"b\":[-1,1]}",
-  "lastUpdatedTH": "01 ม.ค. 02:00"
+  "statsBoardHash": "{\"s\":[19,13,18,5900],\"d\":[\"2027-01-01\",2,1,0,0,100],\"a\":[[66,\"BUY\",3576.4473849,true],[67,\"BUY\",3581.40099,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: 🔥 SMC M15 `33%` (2W/4L) | ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | ⚡ สั้น M15 `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`6`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`5`)\",\"b\":[-1,1]}",
+  "lastUpdatedTH": "01 ม.ค. 02:15"
 }

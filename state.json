@@ -81,11 +81,6 @@
       "seq": 62,
       "source": "SIGNAL",
       "tag": "SMC+CHoCH+Sweep+FVG+Fibo618",
-      "gradeKey": "SMC_M15",
-      "setupType": "BOS_OB_FVG",
-      "htfAligned": false,
-      "session": "NY",
-      "openedAt": 1798724726,
       "dir": "BUY",
       "time": 1798723800,
       "entry": 3563.92361,
@@ -93,8 +88,14 @@
       "tp1": 3568.92361,
       "beSL": 3564.92361,
       "tp": 3573.92361,
-      "beMoved": false,
-      "warnedBad": false
+      "beMoved": true,
+      "warnedBad": false,
+      "gradeKey": "SMC_M15",
+      "setupType": "BOS_OB_FVG",
+      "htfAligned": false,
+      "session": "NY",
+      "openedAt": 1798724726,
+      "beMovedTime": 1798724700
     }
   ],
   "pendingLimits": [],
@@ -319,6 +320,6 @@
     ]
   },
   "statsMessageId": "1587870529472299173",
-  "statsBoardHash": "{\"s\":[18,12,17,5300],\"d\":[\"2026-12-31\",8,2,1,4,-800],\"a\":[[62,\"BUY\",3563.92361,false]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | 🔥 SMC M15 `0%` (0W/3L) | ⚡ สั้น M15 `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`5`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`4`)\",\"b\":[-1,-1]}",
-  "lastUpdatedTH": "31 ธ.ค. 20:45"
+  "statsBoardHash": "{\"s\":[18,12,17,5300],\"d\":[\"2026-12-31\",8,2,1,4,-800],\"a\":[[62,\"BUY\",3563.92361,true]],\"p\":[],\"sn\":null,\"sns\":[0,0,0,1,-1000],\"mem\":\"📊 **แยกเกรด**: ⏳ Limit `33%` (1W/2L) | ⭐ A+ `67%` (2W/1L) | 🔥 SMC M15 `0%` (0W/3L) | ⚡ สั้น M15 `50%` (1W/1L)\\n🔍 **สาเหตุ SL บ่อยสุด**: สวนเทรนด์ใหญ่ H4/H1 (`5`) · โดนรถไฟชน/แรงสวนแรงจัด (<30 นาที) (`4`)\",\"b\":[-1,-1]}",
+  "lastUpdatedTH": "31 ธ.ค. 20:54"
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// SMC + Fibo v2.52 — 24/7 Cloud Bot (Strict A+ & 3-Factor Pre-Limit + Fast 3m + Sniper 07:00+ Guard + SL Memory!)
+// SMC + Fibo v2.53 — 24/7 Cloud Bot (Mode 1A No Counter-H4 + Strict A+/Limit + Fast 3m + Sniper + SL Memory!)
 // Zero npm dependencies! Runs every 5 minutes via cron-job.org -> GitHub Actions (Public = Unlimited Free).
 //
 // Full SMC Entry Engine (M15 + H4/H1 HTF Trend Grade):
@@ -1005,6 +1005,18 @@ function isAdverseMomentum(candles, i, isBuy, rsiArr, ema20Arr) {
 }
 
 // =========================================================================
+// NEW v2.53 (Mode 1A): Never Counter-Trade H4 Trend!
+// H4 BULLISH -> BUY only | H4 BEARISH -> SELL only | H4 SIDEWAY -> follow H1 if clear, else allow both
+// =========================================================================
+function isAllowedByH4Filter(isBuy, biasH4, biasH1) {
+  if (biasH4 === 1) return isBuy;
+  if (biasH4 === -1) return !isBuy;
+  if (biasH1 === 1) return isBuy;
+  if (biasH1 === -1) return !isBuy;
+  return true;
+}
+
+// =========================================================================
 // Full SMC Signal Scanner: MSS + Order Block (OB) + FVG + Fibo 61.8-70% + PA3
 // =========================================================================
 function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4, biasH1 }) {
@@ -1037,6 +1049,9 @@ function scanSignals(candles, emaFast, emaSlow, rsiArr, atrArr, { symbol, biasH4
     const wantBull = emaBull || (!emaBear && chochBull);
     const wantBear = emaBear || (!emaBull && chochBear);
     if (!wantBull && !wantBear) continue;
+
+    // Mode 1A (v2.53): Strictly block counter-H4 entries!
+    if (!isAllowedByH4Filter(wantBull, biasH4, biasH1)) continue;
 
     if (wantBull && (rsi < 38 || rsi > 68)) continue;
     if (wantBear && (rsi < 32 || rsi > 62)) continue;
@@ -1272,6 +1287,16 @@ function findPreAlertLimitPlan(candles, emaFast, emaSlow, atrArr, { symbol, bias
   const wantBull = emaBull || (!emaBear && chochBull);
   const wantBear = emaBear || (!emaBull && chochBear);
   if (!wantBull && !wantBear) return null;
+
+  // Mode 1A (v2.53): Strictly block counter-H4 Pre-Alert Limits!
+  if (!isAllowedByH4Filter(wantBull, biasH4, biasH1)) {
+    console.log(
+      `PRE-ALERT LIMIT SKIPPED (Mode 1A H4 Filter): ${wantBull ? "BUY" : "SELL"} conflicts with H4=${biasLabel(
+        biasH4
+      )} / H1=${biasLabel(biasH1)}.`
+    );
+    return null;
+  }
 
   // Guard #3: Skip placing blind Limit directly in front of a runaway opposing M15 surge!
   const impulseCheck = checkOpposingImpulse(candles, atrArr, wantBull, ptUnit);
@@ -2837,7 +2862,7 @@ async function main() {
   }
 
   console.log(
-    `Scanning ${symbol} (v2.52 Strict A+/Limit + Fast 3m + Sniper 07:00+ Guard + SL Memory) via ${
+    `Scanning ${symbol} (v2.53 Mode 1A No Counter-H4 + Fast 3m + Sniper + SL Memory) via ${
       useTD ? "Twelve Data" : "Binance 24/7"
     }...`
   );
